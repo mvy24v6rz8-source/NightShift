@@ -14,7 +14,8 @@ export const LABELS = {
   resolution: 'Resolution',
   frameCap: 'Total FPS cap',
   subrenderWorkers: 'CPU workers',
-  cpuProfile: 'CPU profile',
+  rt: 'Ray tracing',
+  keptMipsMb: 'Texture (mip) cache',
   upscaler: 'Upscaler',
   upscaler_mode: 'Upscaling quality',
   frame_generation: 'Frame generation',
@@ -50,8 +51,11 @@ export function tuneFor(hardware, mainDisplay) {
   }
   launch.subrenderWorkers = 0
   reasons.subrenderWorkers = `Auto picks the larger worker count for ${hardware.logicalCores} threads.`
-  launch.cpuProfile = 'auto'
-  reasons.cpuProfile = 'A single-chip processor needs no core pinning.'
+  // (The CPU profile stays the owner's: its Auto picks the experimental X3D profile, which also turns Async Compute off.)
+  launch.rt = 'hardware'
+  reasons.rt = 'An RTX card traces rays in hardware.'
+  launch.keptMipsMb = null
+  reasons.keptMipsMb = 'Tequila\'s guidance for 8 to 12 GB cards.'
 
   const settings = {
     upscaler: 'dlss',
@@ -69,7 +73,9 @@ export function tuneFor(hardware, mainDisplay) {
     texture_streaming_quality: 'Tequila\'s guidance for cards under 14 GB.',
     beer_rr: 'Max Ray Tracing wants more graphics memory headroom than 12 GB leaves.',
   })
-  return { matched: true, launch, settings, reasons }
+  // (Values the owner may have chosen instead; they count as tuned.)
+  const accept = { frame_generation: ['3x', '4x'] }
+  return { matched: true, launch, settings, reasons, accept }
 }
 
 /** What applying `target` would change, in the profile's order; settings that already match are left out. */
@@ -81,7 +87,7 @@ export function changesFor(target, currentLaunch, currentSettings) {
   ]) {
     for (const [key, to] of Object.entries(wanted)) {
       const from = current[key] ?? null
-      if (from !== to) changes.push({ store, key, from, to, reason: target.reasons[key] })
+      if (from !== to && !target.accept?.[key]?.includes(from)) changes.push({ store, key, from, to, reason: target.reasons[key] })
     }
   }
   return changes
@@ -123,6 +129,7 @@ const WORDS = { 'series-x': 'Series X', 'series-s': 'Series S', dlss: 'DLSS', fs
 
 /** A setting's value as the owner reads it. */
 export function showValue(key, value) {
+  if (key === 'keptMipsMb') return value === null || value === undefined ? 'Auto' : `${value} MB`
   if (value === null || value === undefined || value === '') return 'not set'
   if (value === true) return 'On'
   if (value === false) return 'Off'

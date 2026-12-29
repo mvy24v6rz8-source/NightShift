@@ -12,7 +12,7 @@ export interface MainDisplay { width: number; height: number; refreshHz: number 
 export type TuneValue = string | number | boolean | null
 export type Tuning =
   | { matched: false; why: string }
-  | { matched: true; launch: Record<string, TuneValue>; settings: Record<string, string>; reasons: Record<string, string> }
+  | { matched: true; launch: Record<string, TuneValue>; settings: Record<string, string>; reasons: Record<string, string>; accept: Record<string, string[]> }
 export interface TuneChange { store: 'launch' | 'settings'; key: string; from: TuneValue; to: TuneValue; reason: string }
 export interface TuneUndo { launch: Record<string, TuneValue>; settings: Record<string, TuneValue> }
 

@@ -111,3 +111,9 @@ A red result shows before Play with its fix button. Play is never blocked; the o
 - **Version names.** The first draft used names like `0.8.2-ns1`. The release workflow marks any version with a dash as a pre-release, and the pinned updater ignores pre-releases, so those versions would never be offered as updates. NightShift uses plain versions from `1.0.0` instead.
 - **Frame cap.** The launcher offers a fixed list of caps. Its "auto" choice is the one that sits below the screen's refresh rate, so the profile uses that rather than a custom number.
 - **Install.** The launcher ships as a portable .zip, so "installs beside Tequila" means "lives in its own folder".
+- **CPU profile (after review).** The profile no longer sets the CPU profile. Its "Auto" picks the launcher's experimental X3D profile, which also turns Async Compute off; that would have been a change the owner was not told about. CPU workers stay on Auto.
+- **Pipeline retention (after review).** There is no launcher setting for it; it is on by Tequila's default, so the profile has no row for it.
+- **VSync and tearing.** Left as the owner has them: Tequila's defaults already suit a variable-refresh screen.
+- **Frame generation.** 2× is what Tune sets from Off; 3× or 4× chosen by the owner count as tuned and are not put back.
+- **Where settings live.** A fresh NightShift folder keeps its launcher settings under `%APPDATA%\app.nightshift.launcher`, apart from Tequila's `app.tequila.launcher`. PC Setup's "Import from Tequila" brings a Tequila profile over.
+- **Fixes before Play.** The dialog has an "Open PC Setup" button rather than fix buttons of its own, and a "Don't ask about these again" box.

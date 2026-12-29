@@ -502,15 +502,16 @@ jobs:
             throw "Release tag must start with 'v' (got '$tag')."
           }
 
-          # Extract matching section from CHANGELOG.md if present.
+          # NightShift: the notes are this version's section of NightShift's own changelog
+          # (CHANGELOG.md is Tequila's, and set-version.py only renumbers its newest section).
           $notesFile = Join-Path $env:RUNNER_TEMP 'release-notes.md'
-          $changelog = Get-Content -Raw 'CHANGELOG.md'
-          $escaped = [regex]::Escape($tag)
+          $changelog = Get-Content -Raw 'docs/nightshift/CHANGELOG.md'
+          $escaped = [regex]::Escape($tag.Substring(1))
           $m = [regex]::Match($changelog, "(?ms)^## $escaped\b.*?(?=^## |\z)")
           if ($m.Success) {
             Set-Content -Path $notesFile -Value $m.Value.Trim() -Encoding UTF8
           } else {
-            Set-Content -Path $notesFile -Value "Release $tag" -Encoding UTF8
+            Set-Content -Path $notesFile -Value "NightShift $tag. What changed is in docs/nightshift/CHANGELOG.md." -Encoding UTF8
           }
 
           $zip = 'dist\tequila-win64.zip'

@@ -3,6 +3,7 @@
 
 import { invoke } from '@tauri-apps/api/core'
 import { displayChecks, mainDisplayOf, type DisplayFacts } from './displays.js'
+import { latest } from './latest.js'
 import {
   changesFor,
   describeHardware,
@@ -31,8 +32,13 @@ export interface MyPcContext {
 
 const UNDO_KEY = 'nightshift.tuning.undo'
 
-let displays: DisplayFacts[] | undefined
-let displaysAsked: Promise<void> | undefined
+/** The screens, read again each time they are asked for: the owner may have changed them in Windows meanwhile. */
+const screens = latest<DisplayFacts[]>(
+  () => invoke<DisplayFacts[]>('display_info').then(list => (Array.isArray(list) ? list : [])),
+  [],
+)
+/** Whether a render already waits for the first read. */
+let waitingForScreens = false
 /** The changes on show for a yes or no; null while none are. */
 let review: TuneChange[] | null = null
 let working = false
@@ -42,21 +48,14 @@ let undoWarned = false
 const esc = (value: unknown): string =>
   String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
-/** The screens, asked once; null when they could not be read. */
+/** The screens as last read; undefined before the first read is done. */
 export function knownDisplays(): DisplayFacts[] | undefined {
-  return displays
+  return screens.value()
 }
 
-export function askDisplays(done?: () => void): Promise<void> {
-  displaysAsked ??= invoke<DisplayFacts[]>('display_info')
-    .then(list => {
-      displays = Array.isArray(list) ? list : []
-    })
-    .catch(() => {
-      displays = []
-    })
-    .then(() => done?.())
-  return displaysAsked
+/** Reads the screens again. Every caller hears when it is done. */
+export function refreshDisplays(): Promise<void> {
+  return screens.refresh()
 }
 
 function readUndo(): TuneUndo | null {
@@ -101,7 +100,8 @@ async function write(ctx: MyPcContext, launch: Record<string, TuneValue>, settin
   if (entries.length) await ctx.applySettings(Object.fromEntries(entries))
 }
 
-async function apply(ctx: MyPcContext, changes: TuneChange[]): Promise<void> {
+async function apply(context: () => MyPcContext, changes: TuneChange[]): Promise<void> {
+  const ctx = context()
   if (!storeUndo(undoFrom(changes)) && !undoWarned) {
     undoWarned = true
     message = 'Undo cannot be stored on this PC. Press Apply again to tune anyway; the list above shows what stood before.'
@@ -120,11 +120,12 @@ async function apply(ctx: MyPcContext, changes: TuneChange[]): Promise<void> {
     message = `Tuning stopped: ${String(error)}`
   } finally {
     working = false
-    ctx.rerender()
+    context().rerender()
   }
 }
 
-async function undo(ctx: MyPcContext): Promise<void> {
+async function undo(context: () => MyPcContext): Promise<void> {
+  const ctx = context()
   const before = readUndo()
   if (!before) return
   working = true
@@ -138,20 +139,21 @@ async function undo(ctx: MyPcContext): Promise<void> {
   } finally {
     working = false
     review = null
-    ctx.rerender()
+    context().rerender()
   }
 }
 
 function partsHtml(ctx: MyPcContext): string {
-  const rows = describeHardware(ctx.hardware ?? null, displays ?? null)
+  const rows = describeHardware(ctx.hardware ?? null, screens.value() ?? null)
   return rows
     .map(row => `<div class="ns-part"><span class="ns-part-label">${esc(row.label)}</span><span class="ns-part-value">${esc(row.value)}</span></div>`)
     .join('')
 }
 
 function screensHtml(): string {
-  if (!displays) return '<div class="empty-state">Reading the screens…</div>'
-  return displayChecks(displays)
+  const known = screens.value()
+  if (!known) return '<div class="empty-state">Reading the screens…</div>'
+  return displayChecks(known)
     .map(check => {
       const dot = check.status === 'ok' ? 'ok' : check.status === 'warn' ? 'warn' : 'hollow'
       return `
@@ -167,7 +169,7 @@ function screensHtml(): string {
 
 function tuningHtml(ctx: MyPcContext): string {
   if (!ctx.hardware) return '<div class="empty-state">Reading this PC…</div>'
-  const tuning = tuneFor(ctx.hardware, mainDisplayOf(displays))
+  const tuning = tuneFor(ctx.hardware, mainDisplayOf(screens.value()))
   const stored = readUndo()
   const undoButton = stored
     ? `<button type="button" class="btn sm" data-ns="undo"${working || ctx.busy ? ' disabled' : ''}><span>Undo tuning</span></button>`
@@ -207,9 +209,25 @@ function tuningHtml(ctx: MyPcContext): string {
     <div class="ns-actions">${actions}</div>`
 }
 
-/** Draws the tab into `host`. Buttons are wired here, so the launcher needs no knowledge of them. */
-export function renderMyPc(host: HTMLElement, ctx: MyPcContext): void {
-  if (!displays) void askDisplays(ctx.rerender)
+/** What tuning would change right now, from the settings as they stand at this moment. */
+function changesNow(ctx: MyPcContext): TuneChange[] {
+  const tuning = ctx.hardware ? tuneFor(ctx.hardware, mainDisplayOf(screens.value())) : null
+  return tuning?.matched ? changesFor(tuning, ctx.launch, ctx.settings) : []
+}
+
+/**
+ * Draws the tab into `host`. Buttons are wired here, so the launcher needs no knowledge of them. `context` is asked
+ * again at every click: the settings, and whether the game runs, may have changed since the tab was drawn.
+ */
+export function renderMyPc(host: HTMLElement, context: () => MyPcContext): void {
+  const ctx = context()
+  if (!screens.value() && !waitingForScreens) {
+    waitingForScreens = true
+    void screens.refresh().then(() => {
+      waitingForScreens = false
+      context().rerender()
+    })
+  }
   host.innerHTML = `
     <div class="runtimes-stack ns-mypc">
       <section class="card" aria-label="This PC">
@@ -230,19 +248,26 @@ export function renderMyPc(host: HTMLElement, ctx: MyPcContext): void {
     const button = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('button[data-ns]')
     if (!button || button.disabled) return
     const action = button.dataset.ns
+    const now = context()
     if (action === 'tune') {
-      const tuning = ctx.hardware ? tuneFor(ctx.hardware, mainDisplayOf(displays)) : null
-      review = tuning?.matched ? changesFor(tuning, ctx.launch, ctx.settings) : null
+      const changes = changesNow(now)
+      review = changes.length ? changes : null
       message = ''
-      ctx.rerender()
+      now.rerender()
     } else if (action === 'cancel') {
       review = null
       message = ''
-      ctx.rerender()
+      now.rerender()
     } else if (action === 'apply' && review?.length) {
-      void apply(ctx, review)
-    } else if (action === 'undo') {
-      void undo(ctx)
+      // (Asked again: a setting changed since the list was drawn must not be stored as what stood before.)
+      const changes = changesNow(now)
+      if (changes.length && !now.busy) void apply(context, changes)
+      else {
+        review = null
+        now.rerender()
+      }
+    } else if (action === 'undo' && !now.busy) {
+      void undo(context)
     }
   })
 }

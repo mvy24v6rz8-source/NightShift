@@ -5,7 +5,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 import { open, save } from '@tauri-apps/plugin-dialog'
 import tequilaLogoUrl from './assets/tequila-logo.png'
 import { BASED_ON } from './nightshift/tune.js'
-import { askDisplays, knownDisplays, renderMyPc, type MyPcContext } from './nightshift/mypc'
+import { knownDisplays, refreshDisplays, renderMyPc, type MyPcContext } from './nightshift/mypc'
 import { displayChecks } from './nightshift/displays.js'
 import { confirmLaunch } from './nightshift/prelaunch'
 import cinemaStageUrl from './assets/cinema-stage.jpg'
@@ -3040,10 +3040,10 @@ function renderAbout(): string {
   return `
       <div class="adv-section about-section" id="about-tequila">
         <h3 class="adv-section-title">About</h3>
-        <p class="about-line"><span data-no-i18n>Tequila v${esc(boot?.appVersion || packageVersion)}</span>
+        <p class="about-line"><span data-no-i18n>NightShift v${esc(boot?.appVersion || packageVersion)} · based on ${esc(BASED_ON)}</span>
           <button type="button" class="link-btn about-replay" data-action="replay-intro">Replay intro</button></p>
         <div class="about-credits">${credits}</div>
-        <p class="about-credit">Fork of VK, licensed under GPL-3.0-or-later. ATTRIBUTION.md lists every author, version and library.</p>
+        <p class="about-credit" data-no-i18n>NightShift is a personal fork of Tequila (https://github.com/recompdev/tequila), which is a fork of VK. Licensed under GPL-3.0-or-later. ATTRIBUTION.md lists every author, version and library.</p>
       </div>`
 }
 
@@ -3941,7 +3941,7 @@ function renderPane(): void {
 
   switch (tab) {
     case 'MyPC':
-      renderMyPc(pane, myPcContext())
+      renderMyPc(pane, myPcContext)
       break
     case 'Play':
       pane.innerHTML = renderPlay()
@@ -4033,7 +4033,7 @@ async function refreshReady(): Promise<void> {
   // NightShift: once per start, a PC that is set up opens on My PC; one that is not stays on the two setup steps.
   if (!startTabChosen) {
     startTabChosen = true
-    void askDisplays()
+    void refreshDisplays()
     if (ready && tab === 'Play' && !gameRuns() && !process?.active) selectTab('MyPC')
   }
   if (tab === 'Play' && (wasReady !== ready || !ready)) {
@@ -4072,6 +4072,7 @@ async function refreshSettings(report = false): Promise<void> {
   const changed = snapshot.status === 'fulfilled' && JSON.stringify(snapshot.value) !== JSON.stringify(values)
   const backupChanged = backup.status === 'fulfilled' && backup.value !== hasSettingsBackup
   if (snapshot.status === 'fulfilled') values = snapshot.value
+  if (changed && tab === 'MyPC') renderPane()
   if (backup.status === 'fulfilled') hasSettingsBackup = backup.value
   if (changed || (backupChanged && tab === 'Settings' && settingsTab === 'graphics')) {
     refreshSettingsViewPreservingFocus()
@@ -4215,6 +4216,8 @@ async function mayPlayWithoutMaxRt(): Promise<boolean> {
 /** NightShift: a word before Play when a check needs it. What is known already is used; Play never waits for a check. */
 async function mayPlayAfterChecks(): Promise<boolean> {
   try {
+    // (Read again: the owner may just have set the refresh rate in Windows.)
+    await refreshDisplays()
     const answer = await confirmLaunch([...setupChecks, ...displayChecks(knownDisplays())])
     if (answer === 'setup') selectTab('Setup')
     if (answer !== 'play') return false
@@ -5353,7 +5356,9 @@ function selectTab(next: Tab, focus = false): void {
     renderDevModeTip()
     const canvas = el('canvas')
     if (canvas) canvas.scrollTop = 0
-    if (tab === 'Settings' || tab === 'Play') void refreshSettings()
+    if (tab === 'Settings' || tab === 'Play' || tab === 'MyPC') void refreshSettings()
+    // NightShift: the screens are read again each time My PC opens.
+    if (tab === 'MyPC') void refreshDisplays().then(() => { if (tab === 'MyPC') renderPane() })
     // (Both read much from the disk. During play what is known already has to do.)
     if (tab === 'Runtimes' && !runtimeBusy) {
       if (runtimesChecked) whenIdle('runtimes', () => void refreshRuntimes())
@@ -5865,10 +5870,10 @@ function drawUpdateUi(): void {
       railBtn.innerHTML = `<span class="rail-update-ver">v${esc(version)}</span><span class="rail-update-label">…</span>`
     } else if (updateInfo?.updateAvailable) {
       railBtn.innerHTML = `<span class="dot live"></span><span class="rail-update-label">Update v${esc(updateInfo.latestVersion)}</span>`
-      railBtn.title = `TEQUILA v${updateInfo.latestVersion} is available — click to install`
+      railBtn.title = `NightShift v${updateInfo.latestVersion} is available — click to install`
     } else {
       railBtn.innerHTML = `<span class="rail-update-ver">v${esc(version)}</span>`
-      railBtn.title = `TEQUILA v${version} — click to check for updates`
+      railBtn.title = `NightShift v${version} — click to check for updates`
     }
   }
 
@@ -5908,7 +5913,7 @@ function drawUpdateUi(): void {
     banner.innerHTML = `
       <div class="update-banner-head">
         <div class="update-banner-copy">
-          <strong>TEQUILA v${esc(updateInfo.latestVersion)} is available</strong>
+          <strong>NightShift v${esc(updateInfo.latestVersion)} is available</strong>
           <small>Installed v${esc(updateInfo.currentVersion)}${esc(sizeText)} · Verified with SHA-256 from ${esc(updateInfo.source ?? 'GitHub')}</small>
         </div>
         <div class="update-banner-actions">
@@ -5939,7 +5944,7 @@ async function checkForUpdates(manual: boolean): Promise<void> {
     if (info.updateAvailable) {
       updateDismissed = false
     } else if (manual) {
-      setNotice(`TEQUILA v${info.currentVersion} is up to date.`)
+      setNotice(`NightShift v${info.currentVersion} is up to date.`)
     }
   } catch (error) {
     if (manual && !updateOutdated) setNotice(error, true)
@@ -6688,6 +6693,8 @@ async function main(): Promise<void> {
       const wasActive = !!process?.active
       const wasStarting = wasActive && process?.message === NATIVE_STARTING
       process = payload
+      // NightShift: My PC locks its buttons while something runs, and frees them when it ends.
+      if (tab === 'MyPC' && process.active !== wasActive) renderPane()
       if (process.kind === 'play') {
         outsideGame = false
         if (!process.active && wasActive) void modsPage.refresh()

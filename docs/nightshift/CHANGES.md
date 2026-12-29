@@ -8,8 +8,8 @@ The version number is not in this list: the manifests keep Tequila's number, and
 | File | What changed | Why |
 |---|---|---|
 | `launcher/src-tauri/tauri.conf.json` | Product name, window title and identifier | Own name; own app data folder |
-| `.github/workflows/release.yml` | `TEQUILA_UPDATE_REPO` set on the launcher build step | The update button asks the fork alone |
-| `launcher/src/main.ts` | Three "TEQUILA" strings on the Play page; imports; a `MyPC` entry in `TABS`, the page title, the subtitle and `renderPane`; `myPcContext()`; the start tab in `refreshReady`; `mayPlayAfterChecks()` and one line in `launchProcess` | Name shown to the owner; hooks for the My PC tab |
+| `.github/workflows/release.yml` | `TEQUILA_UPDATE_REPO` set on the launcher build step; release notes taken from `docs/nightshift/CHANGELOG.md` | The update button asks the fork alone; each release says what NightShift changed |
+| `launcher/src/main.ts` | Three "TEQUILA" strings on the Play page; imports; a `MyPC` entry in `TABS`, the page title, the subtitle and `renderPane`; `myPcContext()`; the start tab in `refreshReady`; `mayPlayAfterChecks()` and one line in `launchProcess`; My PC re-drawn from `selectTab`, `refreshSettings` and the `process-status` listener; the About line and the four update-banner strings | Name shown to the owner; hooks for the My PC tab |
 | `launcher/src/types.ts` | `'MyPC'` added to `Tab` | The new tab |
 | `launcher/src-tauri/src/main.rs` | One `mod` line and one command in the handler list | Registers `display_info` |
 | `README.md` | Four lines added at the top | Says what the fork is and credits Tequila |
@@ -21,6 +21,7 @@ The version number is not in this list: the manifests keep Tequila's number, and
 | `launcher/src/nightshift/tune.js`, `tune.d.ts` | Tuning logic for the target PC |
 | `launcher/src/nightshift/displays.js`, `displays.d.ts` | The two monitor checks |
 | `launcher/src/nightshift/mypc.ts`, `nightshift.css` | The My PC tab |
+| `launcher/src/nightshift/latest.js`, `latest.d.ts`, `launcher/tests/nightshift-latest.test.mjs` | A value read again on every refresh (the screens) |
 | `launcher/src/nightshift/prelaunch.ts` | The word before Play when a check needs it |
 | `launcher/src-tauri/src/nightshift_displays.rs` | Reads each screen's size and refresh rate from Windows |
 | `launcher/tests/nightshift-tune.test.mjs`, `nightshift-displays.test.mjs` | Tests for the above |

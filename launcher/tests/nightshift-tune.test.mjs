@@ -10,7 +10,7 @@ test('the target PC gets the approved starting profile', () => {
   const t = tuneFor(PC, DELL)
   assert.equal(t.matched, true)
   assert.deepEqual(t.launch, { console: 'series-x', resolution: '2560x1440', frameCap: 'auto',
-    subrenderWorkers: 0, cpuProfile: 'auto' })
+    subrenderWorkers: 0, rt: 'hardware', keptMipsMb: null })
   assert.deepEqual(t.settings, { upscaler: 'dlss', upscaler_mode: 'quality', frame_generation: '2x',
     frame_generator: 'dlss', texture_streaming_quality: 'medium', beer_rr: 'off' })
   for (const key of [...Object.keys(t.launch), ...Object.keys(t.settings)]) {
@@ -128,4 +128,26 @@ test('checks the owner chose to play with are not asked about again', () => {
 test('nothing known means nothing to ask', () => {
   for (const none of [[], null, undefined]) assert.deepEqual(needsAttention(none), [])
   assert.deepEqual(needsAttention([null, { id: 'x' }]), [])
+})
+
+test('the CPU profile is left alone: its Auto would switch Async Compute off on an X3D chip', () => {
+  const t = tuneFor(PC, DELL)
+  assert.equal('cpuProfile' in t.launch, false)
+})
+
+test('frame generation 3× or 4× chosen by the owner counts as tuned', () => {
+  const t = tuneFor(PC, DELL)
+  for (const mine of ['3x', '4x']) {
+    assert.deepEqual(changesFor(t, t.launch, { ...t.settings, frame_generation: mine }), [])
+  }
+  assert.deepEqual(changesFor(t, t.launch, { ...t.settings, frame_generation: 'off' }).map(c => c.key), ['frame_generation'])
+})
+
+test('a texture cache size set by hand is a change back to Auto, shown in words', () => {
+  const t = tuneFor(PC, DELL)
+  const changes = changesFor(t, { ...t.launch, keptMipsMb: 2048 }, t.settings)
+  assert.deepEqual(changes.map(c => [c.key, c.from, c.to]), [['keptMipsMb', 2048, null]])
+  assert.equal(showValue('keptMipsMb', null), 'Auto')
+  assert.equal(showValue('keptMipsMb', 2048), '2048 MB')
+  assert.equal(showValue('rt', 'hardware'), 'Hardware')
 })

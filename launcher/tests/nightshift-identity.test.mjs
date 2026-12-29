@@ -25,3 +25,19 @@ test('license and attribution are kept', () => {
   assert.match(read('../../LICENSE'), /GNU GENERAL PUBLIC LICENSE/)
   assert.ok(read('../../ATTRIBUTION.md').length > 0)
 })
+
+test('About, the update banner and the release notes say NightShift', () => {
+  const main = read('../src/main.ts')
+  assert.doesNotMatch(main, /Tequila v\$\{esc\(boot\?\.appVersion/)
+  assert.match(main, /NightShift v\$\{esc\(boot\?\.appVersion \|\| packageVersion\)\}/)
+  assert.match(main, /https:\/\/github\.com\/recompdev\/tequila/)
+  assert.doesNotMatch(main, /TEQUILA v\$\{(esc\()?updateInfo\.latestVersion/)
+  assert.doesNotMatch(main, /TEQUILA v\$\{info\.currentVersion\} is up to date/)
+  const yml = read('../../.github/workflows/release.yml')
+  assert.match(yml, /docs\/nightshift\/CHANGELOG\.md/)
+})
+
+test("NightShift's changelog has a section the release step can find", () => {
+  const log = read('../../docs/nightshift/CHANGELOG.md')
+  assert.match(log, /^## 1\.0\.0\b/m)
+})
