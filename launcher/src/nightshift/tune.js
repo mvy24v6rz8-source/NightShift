@@ -10,7 +10,6 @@ const RESOLUTIONS = new Set(['1920x1080', '2560x1440', '3840x2160'])
 
 /** A readable name for every key the profile can set. */
 export const LABELS = {
-  console: 'Console profile',
   resolution: 'Resolution',
   frameCap: 'Total FPS cap',
   subrenderWorkers: 'CPU workers',
@@ -38,8 +37,10 @@ export function tuneFor(hardware, mainDisplay) {
   if (!(hardware.logicalCores >= 16)) return no('This profile is for a processor with 16 threads or more.')
   if (hardware.cpu?.hybrid === true) return no('This profile is not for processors with P and E cores.')
 
-  const launch = { console: 'series-x' }
-  const reasons = { console: '12 GB is above the Series S threshold.' }
+  // (The console profile stays Tequila's to choose: it already picks Series X for this card, and switching it
+  // resets the graphics settings to that console's preset, which a tuning must not do unasked.)
+  const launch = {}
+  const reasons = {}
   const size = mainDisplay ? `${mainDisplay.width}x${mainDisplay.height}` : null
   if (size && RESOLUTIONS.has(size)) {
     launch.resolution = size
@@ -130,7 +131,7 @@ const WORDS = { 'series-x': 'Series X', 'series-s': 'Series S', dlss: 'DLSS', fs
 /** A setting's value as the owner reads it. */
 export function showValue(key, value) {
   if (key === 'keptMipsMb') return value === null || value === undefined ? 'Auto' : `${value} MB`
-  if (value === null || value === undefined || value === '') return 'not set'
+  if (value === null || value === undefined || value === '') return 'Default'
   if (value === true) return 'On'
   if (value === false) return 'Off'
   if (key === 'subrenderWorkers' && value === 0) return 'Auto'
@@ -151,4 +152,12 @@ export function needsAttention(checks, acknowledged = []) {
   return checks.filter(check =>
     check && !known.has(check.id) &&
     (check.status === 'bad' || (check.status === 'warn' && String(check.id).startsWith('ns-'))))
+}
+
+/** The Tune button: what it says, whether it can be pressed, and why not. */
+export function tuneButton({ changes, busy, canSave }) {
+  if (!canSave) return { label: 'Tune for this PC', disabled: true, note: 'Set the Data Directory in Settings → Game & Paths first: the tuning is saved there.' }
+  if (!changes) return { label: 'Already tuned', disabled: true, note: '' }
+  if (busy) return { label: 'Tune for this PC', disabled: true, note: 'Not while the game or a shader job runs.' }
+  return { label: 'Tune for this PC', disabled: false, note: '' }
 }

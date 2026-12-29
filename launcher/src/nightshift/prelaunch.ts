@@ -1,6 +1,7 @@
 // NightShift (GPL-3.0-or-later). A word before Play when a check needs it. It never blocks: Play anyway is
 // always there, and with nothing to say no dialog opens at all.
 
+import { exclusive } from './latest.js'
 import { needsAttention } from './tune.js'
 
 export type LaunchAnswer = 'play' | 'cancel' | 'setup'
@@ -28,8 +29,27 @@ function acknowledge(ids: string[]): void {
   }
 }
 
-/** Asks only when a check needs attention. Escape is Cancel. `setup`: the owner wants the PC Setup page. */
-export function confirmLaunch(checks: Check[]): Promise<LaunchAnswer> {
+/** How many checks the owner chose not to be asked about again. */
+export function ignoredChecks(): number {
+  return acknowledged().length
+}
+
+/** Asks about every check again. */
+export function askAboutAllAgain(): void {
+  try {
+    localStorage.removeItem(ACK_KEY)
+  } catch {
+    // Nothing was stored, then.
+  }
+}
+
+/**
+ * Asks only when a check needs attention. Escape is Cancel. `setup`: the owner wants the PC Setup page.
+ * While the question is open, a second Play is answered Cancel: there is never a second dialog.
+ */
+export const confirmLaunch: (checks: Check[]) => Promise<LaunchAnswer> = exclusive(ask, 'cancel' as LaunchAnswer)
+
+function ask(checks: Check[]): Promise<LaunchAnswer> {
   const open = needsAttention(checks, acknowledged())
   if (!open.length) return Promise.resolve('play')
   const stock = open.some(check => !check.id.startsWith('ns-'))

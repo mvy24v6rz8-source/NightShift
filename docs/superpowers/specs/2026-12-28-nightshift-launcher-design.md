@@ -117,3 +117,4 @@ A red result shows before Play with its fix button. Play is never blocked; the o
 - **Frame generation.** 2× is what Tune sets from Off; 3× or 4× chosen by the owner count as tuned and are not put back.
 - **Where settings live.** A fresh NightShift folder keeps its launcher settings under `%APPDATA%\app.nightshift.launcher`, apart from Tequila's `app.tequila.launcher`. PC Setup's "Import from Tequila" brings a Tequila profile over.
 - **Fixes before Play.** The dialog has an "Open PC Setup" button rather than fix buttons of its own, and a "Don't ask about these again" box.
+- **Console profile (1.0.1).** The profile no longer sets it: Tequila already chooses Series X for this card, and switching consoles resets graphics settings to that console's preset.

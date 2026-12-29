@@ -9,7 +9,7 @@ const DELL = { width: 2560, height: 1440, refreshHz: 240 }
 test('the target PC gets the approved starting profile', () => {
   const t = tuneFor(PC, DELL)
   assert.equal(t.matched, true)
-  assert.deepEqual(t.launch, { console: 'series-x', resolution: '2560x1440', frameCap: 'auto',
+  assert.deepEqual(t.launch, { resolution: '2560x1440', frameCap: 'auto',
     subrenderWorkers: 0, rt: 'hardware', keptMipsMb: null })
   assert.deepEqual(t.settings, { upscaler: 'dlss', upscaler_mode: 'quality', frame_generation: '2x',
     frame_generator: 'dlss', texture_streaming_quality: 'medium', beer_rr: 'off' })
@@ -99,7 +99,8 @@ import { showValue } from '../src/nightshift/tune.js'
 test('values are shown in words', () => {
   assert.equal(showValue('subrenderWorkers', 0), 'Auto')
   assert.equal(showValue('subrenderWorkers', 8), '8')
-  assert.equal(showValue('beer_rr', null), 'not set')
+  assert.equal(showValue('beer_rr', null), 'Default')
+  assert.equal(showValue('upscaler', undefined), 'Default')
   assert.equal(showValue('console', 'series-x'), 'Series X')
   assert.equal(showValue('frame_generation', '2x'), '2×')
   assert.equal(showValue('resolution', '2560x1440'), '2560×1440')
@@ -150,4 +151,21 @@ test('a texture cache size set by hand is a change back to Auto, shown in words'
   assert.equal(showValue('keptMipsMb', null), 'Auto')
   assert.equal(showValue('keptMipsMb', 2048), '2048 MB')
   assert.equal(showValue('rt', 'hardware'), 'Hardware')
+})
+
+import { tuneButton } from '../src/nightshift/tune.js'
+
+test('the console profile is left to Tequila: switching it resets graphics settings to that console\'s preset', () => {
+  assert.equal('console' in tuneFor(PC, DELL).launch, false)
+})
+
+test('the Tune button says why it cannot be pressed', () => {
+  assert.deepEqual(tuneButton({ changes: 3, busy: false, canSave: true }), { label: 'Tune for this PC', disabled: false, note: '' })
+  assert.deepEqual(tuneButton({ changes: 0, busy: false, canSave: true }), { label: 'Already tuned', disabled: true, note: '' })
+  const busy = tuneButton({ changes: 3, busy: true, canSave: true })
+  assert.equal(busy.disabled, true)
+  assert.match(busy.note, /game or a shader job/)
+  const nowhere = tuneButton({ changes: 3, busy: false, canSave: false })
+  assert.equal(nowhere.disabled, true)
+  assert.match(nowhere.note, /Data Directory/)
 })

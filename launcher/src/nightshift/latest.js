@@ -23,3 +23,17 @@ export function latest(read, fallback) {
     },
   }
 }
+
+/** Wraps a question so that it is never open twice: a call while one is open answers `busy` at once. */
+export function exclusive(ask, busy) {
+  let open = false
+  return async (...args) => {
+    if (open) return busy
+    open = true
+    try {
+      return await ask(...args)
+    } finally {
+      open = false
+    }
+  }
+}

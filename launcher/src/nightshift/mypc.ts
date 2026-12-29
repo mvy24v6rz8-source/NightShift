@@ -4,11 +4,13 @@
 import { invoke } from '@tauri-apps/api/core'
 import { displayChecks, mainDisplayOf, type DisplayFacts } from './displays.js'
 import { latest } from './latest.js'
+import { askAboutAllAgain, ignoredChecks } from './prelaunch'
 import {
   changesFor,
   describeHardware,
   LABELS,
   showValue,
+  tuneButton,
   tuneFor,
   undoFrom,
   type TuneChange,
@@ -25,6 +27,8 @@ export interface MyPcContext {
   settings: Record<string, string>
   /** Whether the game or a shader job runs: nothing is changed meanwhile. */
   busy: boolean
+  /** Whether there is a data folder to save settings.ini in. */
+  canSave: boolean
   applyLaunch(patch: Record<string, TuneValue>): Promise<void>
   applySettings(changes: Record<string, string>): Promise<void>
   rerender(): void
@@ -43,6 +47,8 @@ let waitingForScreens = false
 let review: TuneChange[] | null = null
 let working = false
 let message = ''
+/** Whether `message` tells of something that went wrong. */
+let failed = false
 let undoWarned = false
 
 const esc = (value: unknown): string =>
@@ -105,6 +111,7 @@ async function apply(context: () => MyPcContext, changes: TuneChange[]): Promise
   if (!storeUndo(undoFrom(changes)) && !undoWarned) {
     undoWarned = true
     message = 'Undo cannot be stored on this PC. Press Apply again to tune anyway; the list above shows what stood before.'
+    failed = true
     ctx.rerender()
     return
   }
@@ -115,9 +122,11 @@ async function apply(context: () => MyPcContext, changes: TuneChange[]): Promise
       Object.fromEntries(changes.filter(c => c.store === store).map(c => [c.key, c.to]))
     await write(ctx, pick('launch'), pick('settings'))
     message = `Tuned: ${changes.length} setting${changes.length === 1 ? '' : 's'} changed. They apply the next time the game starts.`
+    failed = false
     review = null
   } catch (error) {
     message = `Tuning stopped: ${String(error)}`
+    failed = true
   } finally {
     working = false
     context().rerender()
@@ -134,8 +143,10 @@ async function undo(context: () => MyPcContext): Promise<void> {
     await write(ctx, before.launch, before.settings)
     clearUndo()
     message = 'Tuning undone: the settings are as they were before.'
+    failed = false
   } catch (error) {
     message = `Undo stopped: ${String(error)}`
+    failed = true
   } finally {
     working = false
     review = null
@@ -172,7 +183,7 @@ function tuningHtml(ctx: MyPcContext): string {
   const tuning = tuneFor(ctx.hardware, mainDisplayOf(screens.value()))
   const stored = readUndo()
   const undoButton = stored
-    ? `<button type="button" class="btn sm" data-ns="undo"${working || ctx.busy ? ' disabled' : ''}><span>Undo tuning</span></button>`
+    ? `<button type="button" class="btn sm" data-ns="undo"${working || ctx.busy || !ctx.canSave ? ' disabled' : ''}><span>Undo tuning</span></button>`
     : ''
   if (!tuning.matched) {
     return `<div class="empty-state">${esc(tuning.why)}</div>${undoButton ? `<div class="ns-actions">${undoButton}</div>` : ''}`
@@ -193,19 +204,20 @@ function tuningHtml(ctx: MyPcContext): string {
         </tr>`
     })
     .join('')
-  const lock = working || ctx.busy
+  const lock = working || ctx.busy || !ctx.canSave
+  const tune = tuneButton({ changes: changes.length, busy: working || ctx.busy, canSave: ctx.canSave })
   const actions = review
     ? `<span class="ns-ask">Change ${review.length} setting${review.length === 1 ? '' : 's'} as listed?</span>
        <button type="button" class="btn sm" data-ns="cancel"${working ? ' disabled' : ''}><span>Cancel</span></button>
        <button type="button" class="btn primary" data-ns="apply"${lock ? ' disabled' : ''}><span>${working ? 'Applying…' : 'Apply'}</span></button>`
     : `${undoButton}
-       <button type="button" class="btn primary" data-ns="tune"${lock || !changes.length ? ' disabled' : ''}><span>${changes.length ? 'Tune for this PC' : 'Already tuned'}</span></button>`
+       <button type="button" class="btn primary" data-ns="tune"${tune.disabled ? ' disabled' : ''}><span>${esc(tune.label)}</span></button>`
   return `
     <table class="ns-table">
       <thead><tr><th scope="col">Setting</th><th scope="col">Now</th><th scope="col">Tuned</th><th scope="col">Why</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
-    <p class="ns-note">Starting values from Tequila's own guidance for this hardware. Nothing changes until you press Apply${ctx.busy ? '; not while the game or a shader job runs' : ''}.</p>
+    <p class="ns-note">Starting values from Tequila's own guidance for this hardware. Nothing changes until you press Apply. "Default" is the game's own value.${tune.note ? ` ${esc(tune.note)}` : ''}</p>
     <div class="ns-actions">${actions}</div>`
 }
 
@@ -237,11 +249,12 @@ export function renderMyPc(host: HTMLElement, context: () => MyPcContext): void 
       <section class="card" aria-label="Tuning">
         <span class="card-title">Tuning</span>
         ${tuningHtml(ctx)}
-        ${message ? `<p class="ns-message" role="status">${esc(message)}</p>` : ''}
+        ${message ? `<p class="ns-message${failed ? ' ns-message-error' : ''}" role="status">${esc(message)}</p>` : ''}
       </section>
       <section class="card" aria-label="Screens">
         <span class="card-title">Screens</span>
         ${screensHtml()}
+        ${ignoredChecks() ? `<div class="ns-actions"><span class="ns-ask">You chose not to be asked about ${ignoredChecks()} check${ignoredChecks() === 1 ? '' : 's'} before Play.</span><button type="button" class="btn sm" data-ns="ask-again"><span>Ask about them again</span></button></div>` : ''}
       </section>
     </div>`
   host.querySelector('.ns-mypc')?.addEventListener('click', event => {
@@ -249,10 +262,14 @@ export function renderMyPc(host: HTMLElement, context: () => MyPcContext): void 
     if (!button || button.disabled) return
     const action = button.dataset.ns
     const now = context()
-    if (action === 'tune') {
+    if (action === 'ask-again') {
+      askAboutAllAgain()
+      now.rerender()
+    } else if (action === 'tune') {
       const changes = changesNow(now)
       review = changes.length ? changes : null
       message = ''
+      failed = false
       now.rerender()
     } else if (action === 'cancel') {
       review = null
@@ -261,12 +278,12 @@ export function renderMyPc(host: HTMLElement, context: () => MyPcContext): void 
     } else if (action === 'apply' && review?.length) {
       // (Asked again: a setting changed since the list was drawn must not be stored as what stood before.)
       const changes = changesNow(now)
-      if (changes.length && !now.busy) void apply(context, changes)
+      if (changes.length && !now.busy && now.canSave) void apply(context, changes)
       else {
         review = null
         now.rerender()
       }
-    } else if (action === 'undo' && !now.busy) {
+    } else if (action === 'undo' && !now.busy && now.canSave) {
       void undo(context)
     }
   })

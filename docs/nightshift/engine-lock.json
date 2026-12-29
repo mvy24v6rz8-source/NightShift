@@ -1,0 +1,11 @@
+{
+  "basedOn": "Tequila v0.8.2",
+  "trees": {
+    "apps": "921ae347930fbc0df7e60c12e73bf8daf0d33f15",
+    "crates": "4b10ffd7ca5ab3a82b44b0a8b25b213728243155",
+    "native": "29fb0e1af938e3ef71414ea8b160e85e8ddf7780",
+    "shaders": "bec6d78995707f26f3fed153534ad72c53cc7e6f",
+    "third-party": "0186a53a690b568244aa6122f37502a66deff93f",
+    ".github/native-pipelines.gz": "a27071f9ca54d8a2e46bb105b7ea7875355f0a8d"
+  }
+}

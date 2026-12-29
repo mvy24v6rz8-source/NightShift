@@ -220,6 +220,8 @@ let saveFlashTimer: number | undefined
 let ready = false
 /** NightShift: whether the tab to open on was chosen for this start. */
 let startTabChosen = false
+/** NightShift: whether My PC asked for the hardware since it was opened. */
+let myPcHardwareAsked = false
 let pathStates: Record<keyof Paths, PathCheckState> = {
   gameDir: { state: 'missing', detail: 'Checking…' },
   larpExe: { state: 'missing', detail: 'Checking…' },
@@ -736,7 +738,7 @@ try {
 function renderDevModeTip(): void {
   const host = el('devmode-tip')
   if (!host) return
-  host.hidden = devModeTipDismissed || !hardware?.developerModeTip || (tab !== 'Play' && tab !== 'Setup')
+  host.hidden = devModeTipDismissed || !hardware?.developerModeTip || (tab !== 'Play' && tab !== 'Setup' && tab !== 'MyPC')
   if (host.hidden || host.firstChild) return
   host.innerHTML = `<div class="notice-body"><strong>Reduce stutters on NVIDIA graphics</strong><span>Windows Developer Mode is off. Turning it on lets TEQUILA stop NVIDIA's background shader compiler from running while you play, which can reduce stutters. Restart the game afterwards.</span><div class="notice-actions"><button type="button" class="btn sm primary" data-action="open-developer-settings"><span>Open Developer Settings</span></button><button type="button" class="btn sm" data-action="dismiss-devmode-tip"><span>Dismiss</span></button></div></div>`
 }
@@ -3909,12 +3911,17 @@ const trophiesPage = createTrophiesPage({
 
 /** NightShift: what the My PC tab reads and how it saves, through the launcher's own two savers. */
 function myPcContext(): MyPcContext {
-  if (!hardware) void detectHardware().then(() => { if (tab === 'MyPC') renderPane() })
+  // (Asked once each time the tab opens: a card that cannot be read must not be asked for at every drawing.)
+  if (!hardware && !myPcHardwareAsked) {
+    myPcHardwareAsked = true
+    void detectHardware().then(() => { if (tab === 'MyPC') renderPane() })
+  }
   return {
     hardware,
     launch: config.launch,
     settings: values,
     busy: gameRuns() || !!process?.active,
+    canSave: !!config.paths.dataDir,
     applyLaunch: patch => {
       Object.assign(config.launch, patch)
       return saveConfig('NightShift tuning')
@@ -4034,7 +4041,13 @@ async function refreshReady(): Promise<void> {
   if (!startTabChosen) {
     startTabChosen = true
     void refreshDisplays()
-    if (ready && tab === 'Play' && !gameRuns() && !process?.active) selectTab('MyPC')
+    if (ready && tab === 'Play' && !gameRuns() && !process?.active) {
+      // (Not selectTab: a notice from the start stays, and so does the Developer Mode tip.)
+      tab = 'MyPC'
+      renderPane()
+      renderDevModeTip()
+      void refreshSettings()
+    }
   }
   if (tab === 'Play' && (wasReady !== ready || !ready)) {
     renderPane()
@@ -5358,6 +5371,7 @@ function selectTab(next: Tab, focus = false): void {
     if (canvas) canvas.scrollTop = 0
     if (tab === 'Settings' || tab === 'Play' || tab === 'MyPC') void refreshSettings()
     // NightShift: the screens are read again each time My PC opens.
+    if (tab === 'MyPC') myPcHardwareAsked = false
     if (tab === 'MyPC') void refreshDisplays().then(() => { if (tab === 'MyPC') renderPane() })
     // (Both read much from the disk. During play what is known already has to do.)
     if (tab === 'Runtimes' && !runtimeBusy) {
