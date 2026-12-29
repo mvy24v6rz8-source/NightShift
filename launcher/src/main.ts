@@ -4,6 +4,7 @@ import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { open, save } from '@tauri-apps/plugin-dialog'
 import tequilaLogoUrl from './assets/tequila-logo.png'
+import { BASED_ON } from './nightshift/tune.js'
 import cinemaStageUrl from './assets/cinema-stage.jpg'
 import { version as packageVersion } from '../package.json'
 import { initLiquidGlass } from './liquid-glass'
@@ -1060,7 +1061,7 @@ function getPageTitleHtml(): string {
   if (tab !== 'Play') return esc(tab)
   if (gameRuns()) return 'Playing'
   if (process?.active && process.kind === 'shaders') return t('Preparing <b>shaders</b>')
-  if (!ready) return t('Set up <b>TEQUILA</b>')
+  if (!ready) return 'Set up <b>NightShift</b>'
   return t('Ready to <b>play</b>')
 }
 
@@ -1068,8 +1069,8 @@ function getTopbarSubtitle(): string {
   switch (tab) {
     case 'Play':
       return ready
-        ? `TEQUILA v${boot?.appVersion ?? ''} · Quick settings save automatically and apply when the game starts.`
-        : 'Two steps: point TEQUILA at the game and at tequila.exe. Everything else is set up for you.'
+        ? `NightShift v${boot?.appVersion ?? ''} · based on ${BASED_ON} · Quick settings save automatically and apply when the game starts.`
+        : 'Two steps: point NightShift at the game and at tequila.exe. Everything else is set up for you.'
     case 'Setup':
       return 'Checks your PC for the usual causes of crashes and low FPS, and fixes them in one click.'
     case 'Settings':

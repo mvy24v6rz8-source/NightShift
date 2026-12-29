@@ -220,6 +220,8 @@ jobs:
         shell: pwsh
         env:
           BUILD_ID: ${{ needs.prepare.outputs.build_id }}
+          # NightShift: the update button asks this repository alone (launcher/src-tauri/src/updater.rs, PINNED_REPO).
+          TEQUILA_UPDATE_REPO: ${{ github.repository }}
         run: |
           $ErrorActionPreference = 'Stop'
           $repo = (Get-Item -LiteralPath $env:GITHUB_WORKSPACE).FullName

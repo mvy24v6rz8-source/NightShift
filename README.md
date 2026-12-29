@@ -1,3 +1,7 @@
+> **NightShift** is a personal fork of [recompdev/tequila](https://github.com/recompdev/tequila) v0.8.2: the same runtime with a launcher tuned to one PC.
+> It is free and open-source under GPL-3.0-or-later like Tequila. Who made what is in [ATTRIBUTION.md](ATTRIBUTION.md); what NightShift changes is in [docs/nightshift/CHANGES.md](docs/nightshift/CHANGES.md).
+> No game files and no proprietary NVIDIA/AMD/Intel runtime files are distributed here. Everything below is Tequila's own README.
+
 # Tequila
 
 **[💬 Join Tequila on Fluxer](https://fluxer.gg/bRXXJq3X)** · **[☕ Support on Buy Me a Coffee](https://buymeacoffee.com/recompdev)**

@@ -1,0 +1,22 @@
+# What NightShift changes
+
+Every file NightShift adds or edits relative to Tequila, so that official releases can be merged in without surprises.
+The version number is not in this list: the manifests keep Tequila's number, and the release workflow writes NightShift's number at build time.
+
+## Edited Tequila files
+
+| File | What changed | Why |
+|---|---|---|
+| `launcher/src-tauri/tauri.conf.json` | Product name, window title and identifier | Own name; own app data folder |
+| `.github/workflows/release.yml` | `TEQUILA_UPDATE_REPO` set on the launcher build step | The update button asks the fork alone |
+| `launcher/src/main.ts` | Three "TEQUILA" strings on the Play page; one import | Name shown to the owner |
+| `README.md` | Four lines added at the top | Says what the fork is and credits Tequila |
+
+## Added files
+
+| File | Purpose |
+|---|---|
+| `launcher/src/nightshift/tune.js`, `tune.d.ts` | Tuning logic for the target PC |
+| `launcher/tests/nightshift-identity.test.mjs` | Name, update source, license kept |
+| `docs/nightshift/CHANGES.md`, `docs/nightshift/ISSUES.md` | This record; the report log |
+| `docs/superpowers/` | Design and build plan |
