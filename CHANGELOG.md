@@ -1,5 +1,17 @@
 # NightShift changelog
 
+## 4.0.0 — Session lab, mod diagnostics and recovery
+
+The engine build, all 486 shader files and pipeline inputs are unchanged. Close the game and choose **Check for Updates**. Keep your current folder. This launcher update does not enable presets, move mods or change controller settings.
+
+- **Session lab** shows recent exits, memory pressure and time to the first engine FPS reading. Preview and undo five graphics presets. Adaptive suggestions use recent completed sessions and repeat local measurements.
+- **Mod health** reads the latest available VISE log, groups severe hitches by the leading component, counts load errors and Kerosene overlay warnings, and compares the two ViceHook files. The leader is a clue, not a confirmed cause.
+- **Benchmarks** compares 1% lows and displayed FPS across matched captures. Share a small card manually with a friend. The launcher keeps imported results separate from personal tuning and uploads nothing from this feature.
+- **Graphics** compares two local screenshots with a split slider. **DualSense** adds a standard gamepad input monitor, idle stick test and optional My PC navigation.
+- **Stability** can back up the two Classic cache indexes and restore missing ones after build and integrity checks. Existing indexes are never replaced. Keep separate backups of shader blobs, saves and Native packs.
+
+This release measures performance and helps test changes. It does not change the renderer, guarantee higher FPS or replace third-party plugins. See the [4.0 guide](https://github.com/mvy24v6rz8-source/NightShift/blob/main/docs/nightshift/SESSION-LAB.md) for limits and testing instructions.
+
 ## 3.0.0 — NightShift filenames and automatic upgrades
 
 Shader files and pipeline inputs are unchanged. NightShift keeps the same build ID and cache folders. Windows and your GPU driver may treat the renamed executable as a new program, so the first launch may compile shaders again.

@@ -3,15 +3,21 @@ import type { MyPcContext } from './mypc'
 import type { TuneValue } from './tune.js'
 import { profile, levels, names, issues, split } from './profiles.js'
 
+import { hardware, makeCard, matches, presets, ranking, suggest, validate, type Card } from './lab.js'
+import { comparison, attachComparison } from './compare'
+import { padPanel, padBind } from './pad'
+
 type Patch = Record<string, TuneValue>
 type Provider = () => MyPcContext
 type Scan = {
+  health: Health | null
   hdr: { peak: number | null; bits: number; active: boolean } | null
   controller: { usb: boolean; bt: boolean; audio: boolean } | null
   cache: {
     missing: number
     changed: number
     total: number
+    checkpoint: boolean
     buckets: number
     sizes: (number | null)[]
     native: boolean
@@ -48,6 +54,7 @@ interface Run extends Series {
   worst: { ms: number; label: string; cost: number; pso: number | null } | null
 }
 interface Capture extends Series {
+  card?: Card | null
   one: number | null
   tenth: number | null
   seconds: number
@@ -56,7 +63,16 @@ interface Capture extends Series {
   engineFps: number | null
 }
 type Review = { id: string; before: Patch; next: Patch; undo: boolean }
-const pages = ['Overview', 'Performance', 'Graphics', 'DualSense', 'Stability']
+const pages = [
+  'Overview',
+  'Session lab',
+  'Performance',
+  'Mod health',
+  'Graphics',
+  'DualSense',
+  'Stability',
+  'Benchmarks',
+]
 let page = pages[0],
   report: Scan | undefined,
   loading = false,
@@ -108,7 +124,12 @@ export function openDualSense() {
   lastRead = 0
   feedback = ''
 }
-export function resetSession() {
+let startupAt: number | undefined
+const timingKey = 'nightshift.startup.v1'
+let timings = read<number[]>(timingKey, [])
+timings = Array.isArray(timings) ? timings.filter((t) => Number.isFinite(t) && t > 0).slice(0, 8) : []
+export function resetSession(play = false) {
+  startupAt = play ? performance.now() : undefined
   live.fps = live.ram = live.fg = live.hitch = ''
   lastRead = 0
 }
@@ -118,6 +139,15 @@ export function monitor(text: string) {
   const mem = text.match(/card memory summary .*?\bcard_mb=(\d+).*?\bbudget_mb=(\d+)/)
   const fg = text.match(/frame generation: running .*?presented_each=(\d+)/)
   const hitch = text.match(/hitch: .*?dt_ms=([\d.]+)/)
+  if (fps && startupAt !== undefined && Number(fps[1]) > 0) {
+    timings = [(performance.now() - startupAt) / 1000, ...timings].slice(0, 8)
+    startupAt = undefined
+    try {
+      localStorage.setItem(timingKey, JSON.stringify(timings))
+    } catch {
+      /* in-memory only */
+    }
+  }
   if (fps) live.fps = fps[1] + ' base FPS'
   if (mem)
     live.ram = mem[1] + ' / ' + mem[2] + ' MB VRAM' + (+mem[1] >= 0.95 * +mem[2] ? ' • high pressure' : '')
@@ -344,7 +374,7 @@ function dual(c: MyPcContext, r: Scan) {
       row('Last session · speaker', s?.padAudio ? 'Game sent pad audio' : 'No audio frame confirmed'),
   )
 }
-function stability(r: Scan) {
+function stability(r: Scan, c: MyPcContext) {
   const a = r.cache
   const checks = a
     ? row(
@@ -381,7 +411,23 @@ function stability(r: Scan) {
     .join('')
   return (
     card('Session health', history || note('No recent game logs.')) +
-    card('Cache integrity', checks) +
+    card(
+      'Cache integrity',
+      checks +
+        (a
+          ? actions(
+              button(
+                'checkpoint',
+                a.checkpoint ? 'Restore missing indexes' : 'Back up Classic indexes',
+                false,
+                c.busy || saving || recording || (!a.checkpoint && !a.sizes.every(Boolean)),
+              ),
+            ) +
+            note(
+              'One local checkpoint in the cache folder. Only the two indexes are included. Restoring checks the engine build and file hashes, skips identical files and stops on a conflict. Shader blobs and Native packs are excluded.',
+            )
+          : ''),
+    ) +
     card(
       'NVIDIA runtime check',
       r.runtimes
@@ -406,6 +452,275 @@ function stability(r: Scan) {
     )
   )
 }
+type Health = {
+  at: number | null
+  partial: boolean
+  groups: [string, [number, number, number]][]
+  loaded: number
+  failed: number
+  errors: number
+  overlay: number
+  bridge: boolean
+  dll: (string | null)[]
+  inventory?: { at: number; count: number; active: number; missing: number | null; safe: boolean | null }
+}
+const shareKey = 'nightshift.cards.v1'
+let shared = read<Card[]>(shareKey, [])
+shared = Array.isArray(shared) ? shared.filter((x) => validate(x)).slice(0, 200) : []
+const machineFor = (c: MyPcContext) => hardware(c.hardware?.gpu, launch(c).resolution, c.settings)
+const ownCards = () => captures.flatMap((s) => (s?.card && validate(s.card) ? [s.card] : []))
+function lab(c: MyPcContext, r: Scan) {
+  const machine = machineFor(c)
+  const local = matches(ownCards(), machine)
+  const [id, reason] = suggest(c.hardware?.vramBytes ?? 0, r.history, local)
+  const [name] = presets[id]
+  const s = r.history[0]
+  const a = r.cache
+  const adverse = r.history.filter((x) => ['crash', 'hang', 'device-lost', 'refused'].includes(x.end))
+  const warnings = [
+    s?.problem,
+    s?.memory?.pressure ? 'Memory pressure was recorded. Compare one lower streaming setting.' : '',
+    a && (a.changed || a.missing)
+      ? 'Shader files differ from the release. Review your replacements before repairing anything.'
+      : '',
+    r.health?.failed ? 'VISE reported a plugin load failure. Check Mod health.' : '',
+    r.controller?.bt && launch(c).dsSpeaker === 'police'
+      ? 'Use USB for police radio and check the controller speaker endpoint.'
+      : '',
+  ]
+  return (
+    card(
+      'Last session' + (s ? ' · ' + when(s.at) : ''),
+      metrics([
+        ['Exit', s?.end ?? 'No history'],
+        ['Engine FPS', f(s?.fps)],
+        ['Engine hitches', s?.hitches ?? '—'],
+        ['Shader matches', a ? a.total - a.changed - a.missing + ' / ' + a.total : '—'],
+      ]) +
+        warnings
+          .filter(Boolean)
+          .map((x) => alert(String(x)))
+          .join('') +
+        (adverse.length
+          ? note(
+              adverse.length +
+                ' abnormal exits in the last ' +
+                r.history.length +
+                ' sessions. Check Stability for the recorded reason. If a mod changed, test Safe mode in Mods before altering graphics.',
+            )
+          : '') +
+        actions(
+          button('page:Performance', 'Frame capture'),
+          button('page:Mod health', 'Mod health'),
+          button('page:Stability', 'Recovery checks'),
+        ),
+    ) +
+    card(
+      'Adaptive recommendation · ' + name,
+      note(reason) +
+        note(
+          'Only upscaling quality and texture streaming change. Texture streaming is experimental. The selected upscaler must support the mode. Frame generation, controller options and cache files stay untouched.',
+        ) +
+        actions(button('preview:' + id, 'Review ' + name, true), undoButton('console')),
+    ) +
+    card(
+      'Choose a starting point',
+      '<div class="ns-presets">' +
+        Object.entries(presets)
+          .map(
+            ([key, [label, scale, texture]]) =>
+              '<div>' +
+              button('preview:' + key, label, key === id) +
+              note(scale + ' scaling · ' + texture + ' textures') +
+              '</div>',
+          )
+          .join('') +
+        '</div>' +
+        note(
+          'Console uses quality scaling. Cinematic pairs quality scaling with high texture streaming and may require more VRAM. Close the game before applying a preset.',
+        ),
+    ) +
+    card(
+      'Startup history',
+      note(
+        'Seconds from launch activity to the first positive engine FPS report. This includes shader preparation and log delivery. Reaching gameplay can take longer.',
+      ) +
+        (timings.length
+          ? metrics([
+              ['Latest', f(timings[0]) + ' s'],
+              ['Fastest', f(Math.min(...timings)) + ' s'],
+              ['Samples', timings.length],
+            ]) + row('Newest first', timings.map((t) => f(t) + ' s').join(' · '))
+          : note('Play a session with engine telemetry to start recording.')),
+    ) +
+    card(
+      'Measured on this PC',
+      table(local) +
+        actions(
+          button('page:Benchmarks', 'Compare benchmarks'),
+          button('page:Graphics', 'Compare screenshots'),
+        ),
+    )
+  )
+}
+function modsView(r: Scan) {
+  const h = r.health
+  if (!h) return card('Mod health', note('Choose your runtime first.'))
+  const total = h.groups.reduce((n, [, [count]]) => n + count, 0)
+  const [root, native] = h.dll
+  const inventory = h.inventory
+  return (
+    card(
+      'VISE · ' + (h.at ? when(h.at) : 'No local log'),
+      (h.at
+        ? metrics([
+            ['Severe hitches', total],
+            ['Loaded entries', h.partial ? '—' : h.loaded],
+            ['Failed entries', h.failed],
+            ['Error lines', h.errors],
+          ]) +
+          note(
+            'Timestamp is the log modification time. VISE and game logs can cover different sessions. Counts use explicit VISE load summaries and exclude plain plugins.',
+          ) +
+          (h.partial ? alert('Startup marker missing. Only the available tail of the log is included.') : '')
+        : '') +
+        (h.overlay
+          ? alert(
+              h.overlay +
+                ' Kerosene menu warnings. Test F4 on foot with other overlays closed. Keep both loader files until you verify compatibility.',
+            )
+          : '') +
+        (h.failed || h.errors
+          ? alert(
+              'Test Safe mode from Mods. Restore the same preset and enable one dependency group at a time.',
+            )
+          : ''),
+    ) +
+    card(
+      'Severe hitch leaders',
+      h.groups.length
+        ? h.groups
+            .map(
+              ([label, [count, us, cost]]) =>
+                '<div class="ns-leader">' +
+                row(label, count + ' of ' + total + ' · ' + f(us / 1000) + ' ms worst interval') +
+                '<progress max="' +
+                total +
+                '" value="' +
+                count +
+                '"></progress>' +
+                note(f(cost / 1000) + ' ms cumulative time in this component while leading.') +
+                '</div>',
+            )
+            .join('') +
+            note(
+              'The leading component used the most time in a warning. This alone cannot identify a faulty mod. Repeat the same route after a single change.',
+            ) +
+            (h.groups[0][0] === 'vise-vfs'
+              ? alert(
+                  'File virtualization led this sample. Compare a second drive with optional asset replacements off in a separate mod preset.',
+                )
+              : '')
+        : note(
+            h.at
+              ? 'No severe hitch entries in the available log.'
+              : 'Start a VISE session to collect timings.',
+          ),
+    ) +
+    card(
+      'ViceHook file check',
+      row('Main · SHA-256', root?.slice(0, 16) ?? 'Unavailable') +
+        row('Native · SHA-256', native?.slice(0, 16) ?? 'Unavailable') +
+        (root && native && root !== native
+          ? alert(
+              'Different builds detected. Classic and Native can require different files. No copy was changed.',
+            )
+          : '') +
+        (h.bridge ? note('VISE attached its compatibility bridge in this log.') : '') +
+        note('Prefixes shown. Both complete hashes are compared locally.'),
+    ) +
+    card(
+      'Saved mod inventory',
+      inventory
+        ? metrics([
+            ['Enabled', inventory.active + ' / ' + inventory.count],
+            ['Missing entries', inventory.missing ?? '—'],
+            ['Safe mode', inventory.safe == null ? '—' : inventory.safe ? 'On' : 'Off'],
+          ]) +
+            note(
+              'Snapshot from ' +
+                when(inventory.at) +
+                '. Export diagnostics again in Mods to refresh the inventory.',
+            )
+        : note('Export diagnostics in Mods to include the saved package inventory.'),
+    )
+  )
+}
+function table(rows: Card[]) {
+  const ranks = ranking(rows)
+  return ranks.length
+    ? ranks
+        .map((x) =>
+          row(
+            x.name + ' · ' + x.n + ' runs',
+            f(x.low) + ' low · ' + f(x.fps) + ' FPS · ' + f(x.stalls) + ' stalls/min',
+          ),
+        )
+        .join('') +
+        note('Medians ranked by 1% low. Match the route, weather and mod set before drawing conclusions.')
+    : note(
+        'No matches. Use an explicit output resolution and a recognized GPU, then record a preset in Performance.',
+      )
+}
+function bench(c: MyPcContext) {
+  const m = machineFor(c)
+  const current = captures[index]?.card
+  const peers = matches(shared, m)
+  const best = ranking(peers).find((x) => x.n >= 3)
+  return (
+    card(
+      'Matched benchmarks',
+      metrics([
+        ['GPU', m.gpu],
+        ['Output', m.output],
+        ['Upscaler', m.scaler],
+        ['Generation', m.frames],
+      ]) +
+        note(
+          'Matches use the configured GPU family, output, upscaler and frame generation. Actual frame types depend on the driver. Defaults can differ between PCs.',
+        ) +
+        table(matches(ownCards(), m)) +
+        actions(button('page:Performance', 'Select or record a run')),
+    ) +
+    card(
+      'Share a capture',
+      note(
+        'Select a run in Performance. Copy the card below to share it yourself. No automatic upload. FPS and 1% lows use displayed frames. Rendered FPS is null unless measured separately.',
+      ) +
+        (current && validate(current)
+          ? '<textarea aria-label="Share benchmark" readonly class="ns-data">' +
+            e(JSON.stringify(current)) +
+            '</textarea>'
+          : note(
+              'Record at least 10 seconds using one of the five presets to create a card. Earlier captures remain available.',
+            )),
+    ) +
+    card(
+      'Community collection · ' + shared.length + ' saved',
+      note(
+        'Paste one NightShift 4 card from a friend. Results are unverified and stored on this device. Imported cards never train adaptive recommendations.',
+      ) +
+        '<textarea maxlength="1024" class="ns-data" aria-label="Import benchmark" id="ns-import" placeholder="Paste benchmark JSON"></textarea>' +
+        actions(
+          button('import', 'Check and save'),
+          button('clear-shared', 'Clear collection', false, !shared.length),
+        ) +
+        table(peers) +
+        (best ? actions(button('preview:' + best.id, 'Review ' + best.name + ' settings')) : ''),
+    )
+  )
+}
+
 function preview(c: MyPcContext, id: string, undo: boolean): Review {
   const p = profile(id)
   const source = p.store === 'launch' ? launch(c) : c.settings
@@ -499,8 +814,11 @@ async function record(context: Provider, prompt: boolean) {
   feedback = ''
   context().rerender()
   try {
+    const settings = { ...context().settings }
+    const machine = machineFor(context())
     const sample = await invoke<Capture>('capture_frames', { prompt })
-    captures = [{ ...sample, fg }, ...captures].slice(0, 12)
+    const card = makeCard(machine, settings, sample)
+    captures = [{ ...sample, fg, card }, ...captures].slice(0, 12)
     index = 0
     feedback = 'Capture completed.'
     try {
@@ -526,13 +844,19 @@ export function renderInsights(host: HTMLElement, context: Provider, overview: s
       ? overview
       : !r
         ? ''
-        : page === 'Performance'
-          ? card('Frame capture', captureView(c)) + card('Recent sessions', runs(r.history))
-          : page === 'Graphics'
-            ? graphics(c, r)
-            : page === 'DualSense'
-              ? dual(c, r)
-              : stability(r)
+        : page === 'Session lab'
+          ? lab(c, r)
+          : page === 'Mod health'
+            ? modsView(r)
+            : page === 'Benchmarks'
+              ? bench(c)
+              : page === 'Performance'
+                ? card('Frame capture', captureView(c)) + card('Recent sessions', runs(r.history))
+                : page === 'Graphics'
+                  ? graphics(c, r) + card('Screenshot comparison', comparison)
+                  : page === 'DualSense'
+                    ? dual(c, r) + card('Gamepad check', padPanel())
+                    : stability(r, c)
   host.innerHTML = `<div class="runtimes-stack ns-mypc">
     <div class="ns-tabs">${pages.map((p) => button('page:' + p, p, p === page)).join('')}${page === 'Overview' ? '' : button('refresh', loading ? 'Reading…' : 'Refresh', false, loading)}</div>
     ${error && page !== 'Overview' ? alert(error) : ''}
@@ -542,6 +866,8 @@ export function renderInsights(host: HTMLElement, context: Provider, overview: s
     ${page !== 'Overview' && page !== 'Performance' ? notices.map(alert).join('') : ''}
     ${panel || note('Reading your PC and recent sessions…')}
   </div>`
+  attachComparison(host)
+  padBind(host, () => context().busy)
   host.querySelectorAll<HTMLButtonElement>('button[data-lab]').forEach(
     (b) =>
       (b.onclick = () => {
@@ -553,6 +879,63 @@ export function renderInsights(host: HTMLElement, context: Provider, overview: s
           reviewing = undefined
           document.getElementById('canvas')?.scrollTo(0, 0)
           if (page !== 'Overview' && (!r || page === 'DualSense')) refresh(context)
+        }
+        if (act === 'import' || act === 'clear-shared') {
+          try {
+            const next = act === 'import' ? [...shared] : []
+            if (act === 'import') {
+              const data = host.querySelector<HTMLTextAreaElement>('#ns-import')!.value.trim()
+              const card = data.length <= 1024 && validate(JSON.parse(data))
+              if (!card) throw Error()
+              if (
+                next.some((x) => Object.keys(x).every((k) => x[k as keyof Card] === card[k as keyof Card]))
+              ) {
+                feedback = 'That card is already saved.'
+                context().rerender()
+                return
+              }
+              if (next.length >= 200) {
+                feedback = 'Local collection is full.'
+                context().rerender()
+                return
+              }
+              next.push(card)
+            } else if (!window.confirm('Clear the local community collection?')) return
+            localStorage.setItem(shareKey, JSON.stringify(next))
+            shared = next
+            feedback =
+              act === 'import'
+                ? 'Card saved locally. Only matching configurations are compared.'
+                : 'Collection cleared.'
+          } catch {
+            feedback = 'Unable to save. Check the card format and available storage.'
+          }
+        }
+        if (act === 'checkpoint' && report?.cache && !context().busy && !recording) {
+          const restore = report.cache.checkpoint
+          if (
+            !window.confirm(
+              restore
+                ? 'Check this backup and restore only missing Classic index files?'
+                : 'Back up both Classic cache indexes on this device?',
+            )
+          )
+            return
+          saving = true
+          context().rerender()
+          void invoke<string>('index_checkpoint', { restore })
+            .then((msg) => {
+              feedback = msg
+            })
+            .catch((ex) => {
+              feedback = String(ex)
+            })
+            .finally(() => {
+              saving = false
+              refresh(context)
+              context().rerender()
+            })
+          return
         }
         if (act === 'refresh') refresh(context)
         if (act === 'run') runIndex = Number(arg)

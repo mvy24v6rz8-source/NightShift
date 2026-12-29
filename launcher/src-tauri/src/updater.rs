@@ -1185,6 +1185,17 @@ mod tests {
     }
 
     #[test]
+    fn v4_offer_uses_branded_zip_and_does_not_repeat() {
+        let data = release(MAIN, "v4.0.0");
+        for current in ["3.0.0", "4.0.0"] {
+            let info = release_info(MAIN, serde_json::from_value(data.clone()).unwrap(), current);
+            assert_eq!(info.update_available, current == "3.0.0");
+            assert!(info.asset_url.unwrap().ends_with("/NightShift-win64.zip"));
+            assert!(info.checksums_url.unwrap().ends_with("/SHA256SUMS.txt"));
+        }
+    }
+
+    #[test]
     fn migration_preserves_unknown_files() {
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();

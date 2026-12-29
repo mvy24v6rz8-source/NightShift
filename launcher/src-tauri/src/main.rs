@@ -18,6 +18,7 @@ mod mods;
 mod native;
 mod nightshift_displays;
 mod insights;
+mod checkpoint;
 mod pcinfo;
 mod pcsetup;
 #[cfg(windows)]
@@ -1017,6 +1018,7 @@ fn main() {
             hardware_info,
             nightshift_displays::display_info,
             insights::pc_insights,
+            checkpoint::index_checkpoint,
             insights::capture_frames,
             audio::audio_outputs,
             check_path,

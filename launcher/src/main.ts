@@ -6701,7 +6701,7 @@ async function main(): Promise<void> {
       const wasActive = !!process?.active
       const wasStarting = wasActive && process?.message === NATIVE_STARTING
       process = payload
-      if (process.active !== wasActive) resetSession()
+      if (process.active !== wasActive) resetSession(process.active && process.kind === 'play')
       // NightShift: My PC locks its buttons while something runs, and frees them when it ends.
       if (tab === 'MyPC' && process.active !== wasActive) renderPane()
       if (process.kind === 'play') {

@@ -4,6 +4,10 @@
 
 [Download the latest release](https://github.com/mvy24v6rz8-source/NightShift/releases/latest) · [What changed](CHANGELOG.md) · [Report an issue](https://github.com/mvy24v6rz8-source/NightShift/issues) · [Credits](ATTRIBUTION.md)
 
+## New in 4.0
+
+Open **My PC → Session lab** to choose a preset, check the last session or investigate a hitch. Run the same 60-second route twice per preset, then open **Benchmarks** to compare the 1% lows. Use **Mod health** to check VISE separately. See the [measurement and recovery guide](https://github.com/mvy24v6rz8-source/NightShift/blob/main/docs/nightshift/SESSION-LAB.md).
+
 ## What NightShift improves
 
 Open **My PC** to find the tools NightShift adds to the original launcher.
@@ -11,7 +15,10 @@ Open **My PC** to find the tools NightShift adds to the original launcher.
 | If you want to… | Open | What you can do |
 | --- | --- | --- |
 | Choose settings for your PC | **Overview** | Check your GPU, memory and displays. On supported hardware, compare current and suggested settings side by side, review the reasons and undo tuning later. |
-| Find the cause of a stutter | **Performance** | Look at frame times, memory use and long frames. Compare captures of the same route with different frame generation settings. |
+| Try a preset | **Session lab** | Review recent exits, startup timings and shader matches. |
+| Investigate a plugin | **Mod health** | Find severe VISE hitches and compare ViceHook copies. |
+| Compare configurations | **Benchmarks** | Compare personal captures and import results shared by friends. |
+| Investigate a stutter | **Performance** | Look at frame times, memory use and long frames. Compare captures of the same route with different frame generation settings. |
 | Adjust HDR or DLSS | **Graphics** | Check Windows HDR status and reported peak brightness, see which features the game used and preview changes. |
 | Use a PS5 controller | **DualSense** | Check USB and speaker detection. Choose adaptive trigger strength, haptics, lighting and police radio, all controller audio or a silent speaker. |
 | Investigate a crash | **Stability** | Check shader files, cache presence, runtime components and recent exits before changing settings. |
@@ -25,7 +32,7 @@ NightShift has its own release schedule and updater. You don’t need a separate
 3. Select your own game folder. Use **Runtimes** to install the components your hardware needs, then check **PC Setup** for warnings.
 4. Select **Play**. The first launch may need time to compile shaders. The progress card shows how many pipelines are ready.
 
-**Upgrading to 3.0?** Close the game and select **Check for Updates** in your existing launcher. Keep your installation folder. Older updaters use the separate `tequila-win64.zip` compatibility download automatically. The new launcher migrates the bundled runtime and keeps your settings, mods, shaders and pipeline folders in place.
+**Upgrading to 4.0?** Close the game and select **Check for Updates** in your existing launcher. Keep your installation folder. Older updaters use the separate `tequila-win64.zip` compatibility download automatically. The new launcher migrates the bundled runtime and keeps your settings, mods, shaders and pipeline folders in place.
 
 **Use NightShift.exe for your shortcuts.** The launcher starts `NightShift-Runtime.exe`. The Native components ship as `NightShift-Native.exe` and `NightShift-Native.dll`. Native mode may create files with older names internally. Leave those files in place.
 

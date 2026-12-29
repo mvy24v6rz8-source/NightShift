@@ -15,6 +15,9 @@ use std::{
 };
 use tauri::State;
 
+#[path = "health.rs"]
+mod health;
+
 const MANIFEST: &str = include_str!("../../../docs/nightshift/shader-files.sha256");
 const PM: &str =
     "https://github.com/GameTechDev/PresentMon/releases/download/v2.6.1/PresentMon-2.6.1-x64.exe";
@@ -234,7 +237,7 @@ fn cache(config: &Config, root: &Path) -> Value {
                 .flatten()
         })
         .collect();
-    json!({"missing":missing,"changed":changed,"total":MANIFEST.lines().count(),"buckets":buckets,"sizes":sizes,
+    json!({"missing":missing,"changed":changed,"total":MANIFEST.lines().count(),"checkpoint":crate::checkpoint::present(cache),"buckets":buckets,"sizes":sizes,
         "native":present(&root.join("native/render.pack"))})
 }
 
@@ -262,7 +265,7 @@ fn inspect(base: &Path, config: &Config) -> Value {
         .map(summary)
         .collect();
     let root = process::runtime_dir(&config.paths.larp_exe).ok();
-    json!({"controller":controller(),"hdr":hdr(),"history":history,"cache":root.as_deref().map(|p|cache(config,p)),
+    json!({"health":root.as_deref().map(health::scan),"controller":controller(),"hdr":hdr(),"history":history,"cache":root.as_deref().map(|p|cache(config,p)),
         "runtimes":runtimes::list(root.as_deref()),"tool":base.join("PresentMon-2.6.1.exe").is_file(),
         "configBackup":base.join("launcher-config.nightshift.previous").is_file(),
         "iniBackup":ini.with_extension("nightshift.previous").is_file()})

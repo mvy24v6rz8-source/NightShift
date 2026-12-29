@@ -279,13 +279,28 @@ jobs:
             throw "Missing launcher executable at '$launcherExe'."
           }
 
+      - name: Build updater test harness
+        if: inputs.reuse_runtime
+        working-directory: launcher/src-tauri
+        shell: pwsh
+        env:
+          TEQUILA_BUILD_ID: ${{ needs.prepare.outputs.build_id }}
+        run: |
+          $messages = cargo test --release --locked --no-run --message-format=json
+          if ($LASTEXITCODE) { throw 'Could not build the updater test binary' }
+          $tests = @($messages | ForEach-Object { $_ | ConvertFrom-Json } | Where-Object { $_.profile.test -and $_.executable -and $_.target.name -eq 'tequila-launcher' })
+          if ($tests.Count -ne 1) { throw 'Expected exactly one launcher test binary' }
+          Copy-Item -LiteralPath $tests[0].executable -Destination target/release/nightshift-updater-tests.exe
+
       - name: Upload launcher binary
         uses: actions/upload-artifact@v4
         with:
           name: launcher-bin
           if-no-files-found: error
           retention-days: 1
-          path: launcher/src-tauri/target/release/tequila-launcher.exe
+          path: |
+            launcher/src-tauri/target/release/tequila-launcher.exe
+            launcher/src-tauri/target/release/nightshift-updater-tests.exe
 
   build-classic:
     needs: [prepare, build-native]
@@ -528,6 +543,17 @@ jobs:
         run: |
           Invoke-WebRequest 'https://github.com/mvy24v6rz8-source/NightShift/releases/download/v1.1.0/tequila-win64.zip' -OutFile runtime.zip
           ./scripts/package-launcher.ps1 -Archive runtime.zip -Launcher target/launcher/release/tequila-launcher.exe
+
+      - name: Test both packaged upgrade paths before publication
+        if: inputs.reuse_runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:NIGHTSHIFT_RELEASE_DIR = (Resolve-Path dist).Path
+          $env:TEQUILA_TEST_ZIP = (Resolve-Path dist/NightShift-win64.zip).Path
+          $log = & ./target/launcher/release/nightshift-updater-tests.exe --ignored a_built_package_updates_an_older_install upgrade_legacy_then_apply_branded_archive | Out-String
+          Write-Host $log
+          if ($LASTEXITCODE -ne 0 -or $log -notmatch 'test result: ok\. 2 passed; 0 failed;') { throw 'Updater package tests failed or skipped' }
 
       - name: Publish GitHub Release
         shell: pwsh

@@ -1,5 +1,8 @@
 ﻿// Settings-only profiles. Never swap graphics DLLs, driver profiles, shader packs or pipelines.
+import { presets } from './lab.js'
 export const names = {
+  upscaler_mode: 'Upscaling quality',
+  texture_streaming_quality: 'Texture streaming',
   dsTriggers: 'Adaptive triggers',
   dsTriggerStrength: 'Trigger resistance',
   dsHaptics: 'Haptics',
@@ -12,6 +15,10 @@ export const names = {
   hdr_peak_brightness: 'HDR peak (nits)',
 }
 export function profile(id) {
+  if (Object.hasOwn(presets, id)) {
+    const [, upscaler_mode, texture_streaming_quality] = presets[id]
+    return { group: 'experience', store: 'settings', patch: { upscaler_mode, texture_streaming_quality } }
+  }
   if (['police', 'all', 'off'].includes(id))
     return {
       group: 'controller',
