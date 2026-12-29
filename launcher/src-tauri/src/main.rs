@@ -16,6 +16,7 @@ mod marketplace;
 mod migrate;
 mod mods;
 mod native;
+mod nightshift_displays;
 mod pcinfo;
 mod pcsetup;
 #[cfg(windows)]
@@ -1044,6 +1045,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             bootstrap,
             hardware_info,
+            nightshift_displays::display_info,
             audio::audio_outputs,
             check_path,
             read_debug_vars,
