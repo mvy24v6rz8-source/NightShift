@@ -1,5 +1,13 @@
 # NightShift changelog
 
+## 2.1.1 — Launcher readability
+
+Shaders and pipelines are unchanged. This launcher update keeps the exact NightShift 1.1.0 runtime and build ID. Your settings and DualSense profile stay in place.
+
+- My PC cards now have space around headings, rows and buttons. Display names and refresh rates fit more comfortably in narrow windows.
+- Tuning shows current and proposed values side by side and explains when 3× or 4× frame generation stays enabled.
+- Page descriptions, settings, runtime details and buttons have more room across the launcher.
+
 ## 2.1.0 — Performance, graphics, stability and DualSense
 
 Shaders and pipelines are unchanged. This update reuses the exact NightShift 1.1.0 runtime and build ID used by 2.0.0. It does not clear your caches or change your profiles.

@@ -160,7 +160,7 @@ async function undo(context: () => MyPcContext): Promise<void> {
 function partsHtml(ctx: MyPcContext): string {
   const rows = describeHardware(ctx.hardware ?? null, screens.value() ?? null)
   return rows
-    .map(row => `<div class="ns-part"><span class="ns-part-label">${esc(row.label)}</span><span class="ns-part-value">${esc(row.value)}</span></div>`)
+    .map(row => `<div class="ns-part"><span class="ns-part-label">${esc(row.label)}</span><span class="ns-part-value">${esc(row.value).replace(/ (Hz|GB)$/, '&nbsp;$1')}</span></div>`)
     .join('')
 }
 
@@ -202,7 +202,7 @@ function tuningHtml(ctx: MyPcContext): string {
         <tr class="${differs ? 'ns-differs' : ''}">
           <th scope="row">${esc(LABELS[key] ?? key)}</th>
           <td>${esc(showValue(key, current[store][key]))}</td>
-          <td>${differs ? esc(showValue(key, to)) : '<span class="ns-same">already set</span>'}</td>
+          <td>${differs ? esc(showValue(key, to)) : '<span class="ns-same">Keep current</span>'}</td>
           <td class="ns-reason">${esc(tuning.reasons[key] ?? '')}</td>
         </tr>`
     })
@@ -216,11 +216,11 @@ function tuningHtml(ctx: MyPcContext): string {
     : `${undoButton}
        <button type="button" class="btn primary" data-ns="tune"${tune.disabled ? ' disabled' : ''}><span>${esc(tune.label)}</span></button>`
   return `
-    <table class="ns-table">
-      <thead><tr><th scope="col">Setting</th><th scope="col">Now</th><th scope="col">Tuned</th><th scope="col">Why</th></tr></thead>
+    <table class="ns-table ns-tuning">
+      <thead><tr><th scope="col">Setting</th><th scope="col">Current</th><th scope="col">After tuning</th><th scope="col">Reason</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
-    <p class="ns-note">Starting values from Tequila's own guidance for this hardware. Nothing changes until you press Apply. "Default" is the game's own value.${tune.note ? ` ${esc(tune.note)}` : ''}</p>
+    <p class="ns-note">Review changes before you select Apply. “Default” uses the game’s own setting.${tune.note ? ` ${esc(tune.note)}` : ''}</p>
     <div class="ns-actions">${actions}</div>`
 }
 

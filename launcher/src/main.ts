@@ -1078,7 +1078,7 @@ function getPageTitleHtml(): string {
 function getTopbarSubtitle(): string {
   switch (tab) {
     case 'MyPC':
-      return 'The parts NightShift found, and a tuning made for them. Nothing changes until you press Apply.'
+      return 'Review your hardware, tuning suggestions and controller settings.'
     case 'Play':
       return ready
         ? `NightShift v${boot?.appVersion ?? ''} · Quick settings save automatically and apply when the game starts.`

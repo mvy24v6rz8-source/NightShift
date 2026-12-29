@@ -1,5 +1,9 @@
 # What NightShift changes
 
+## 2.1.1
+
+- Updated shared launcher typography and spacing in tequila-ui.css, plus the My PC description, responsive layout and tuning explanations. No tuning or runtime behavior changed.
+
 ## 2.1.0
 
 - launcher/src/nightshift/insights.ts and profiles.js with declarations, mypc.ts, nightshift.css and main.ts add My PC panels, controller shortcuts, review and undo, live log readings and local capture history.

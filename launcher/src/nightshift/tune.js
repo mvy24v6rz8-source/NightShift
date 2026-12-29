@@ -48,7 +48,7 @@ export function tuneFor(hardware, mainDisplay) {
   }
   if (mainDisplay) {
     launch.frameCap = 'auto'
-    reasons.frameCap = 'Sits just below the screen\'s refresh rate, which keeps variable refresh engaged.'
+    reasons.frameCap = 'Keeps FPS below the refresh rate for variable refresh displays.'
   }
   launch.subrenderWorkers = 0
   reasons.subrenderWorkers = `Auto picks the larger worker count for ${hardware.logicalCores} threads.`
@@ -67,12 +67,12 @@ export function tuneFor(hardware, mainDisplay) {
     beer_rr: 'off',
   }
   Object.assign(reasons, {
-    upscaler: 'DLSS is the upscaler made for this card.',
+    upscaler: 'DLSS uses the RTX hardware in this GPU.',
     upscaler_mode: 'Keeps the picture sharp while saving graphics memory.',
-    frame_generation: 'Doubles the frames shown; 3× and 4× add more input lag.',
-    frame_generator: 'DLSS frame generation is the one made for this card.',
+    frame_generation: '2× limits added latency. Existing 3× and 4× settings are kept.',
+    frame_generator: 'This GPU supports DLSS frame generation.',
     texture_streaming_quality: 'Tequila\'s guidance for cards under 14 GB.',
-    beer_rr: 'Max Ray Tracing wants more graphics memory headroom than 12 GB leaves.',
+    beer_rr: 'Off leaves more video memory for textures on 12 GB cards.',
   })
   // (Values the owner may have chosen instead; they count as tuned.)
   const accept = { frame_generation: ['3x', '4x'] }
