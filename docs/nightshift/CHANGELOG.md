@@ -2,6 +2,17 @@
 
 NightShift's own changes. What Tequila changed is in [CHANGELOG.md](../../CHANGELOG.md).
 
+## 1.1.0 — based on Tequila v0.8.2
+
+Shaders and pipelines: unchanged. No engine or shader file differs from 1.0.1, and the game program is still `tequila.exe`.
+
+- **NightShift everywhere the launcher speaks:** window title, header, hero, notices, update messages, PC Setup checks, Mods and Marketplace texts. "Tequila" stays only where it means Tequila: the credits, and importing a Tequila profile.
+- **New logo and icon:** block letters with a crescent moon, in the launcher's own heading typeface.
+- **The launcher is `NightShift.exe`.** The update button brings it: a 1.0 launcher updates itself under its old name, then puts `NightShift.exe` beside it at the next start. Open NightShift.exe from then on; `tequila-launcher.exe` stays as a working copy for old shortcuts.
+- **Intro:** the new logo fades in still. The chrome film was built from the outlines of the Tequila lettering and is not shown.
+- **Not renamed:** `tequila.exe` and the in-game overlay text. The graphics driver files its shader cache and per-program settings by that program's name.
+- Texts changed here are English only; other languages show them in English until translated.
+
 ## 1.0.1 — based on Tequila v0.8.2
 
 Shaders and pipelines: unchanged. No engine or shader file differs from 1.0.0.

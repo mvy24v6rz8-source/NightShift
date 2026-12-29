@@ -524,7 +524,7 @@ pub struct Inputs<'a> {
 pub fn build(inputs: &Inputs, anonymizer: &Anonymizer) -> String {
     let mut s = String::new();
     let hw = inputs.hardware;
-    let _ = writeln!(s, "TEQUILA support bundle");
+    let _ = writeln!(s, "NightShift support bundle");
     let _ = writeln!(s, "Version: {}", inputs.version);
     let _ = writeln!(s, "Build id: {}", inputs.build_id);
     let _ = writeln!(s);

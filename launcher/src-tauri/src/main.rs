@@ -417,7 +417,7 @@ async fn install_update(
                 .map_err(|_| anyhow::anyhow!("Another launcher operation is in progress"))?;
             ensure!(
                 !state.runner.busy(),
-                "Stop TEQUILA before installing an update"
+                "Stop NightShift before installing an update"
             );
             ensure!(!native::running(), native::RUNNING);
             if let Some(folder) = native::folder(&larp_exe) {
@@ -520,7 +520,7 @@ async fn clean_native(state: State<'_, Launcher>, config: Config) -> Reply<u64> 
                 .operations
                 .try_lock()
                 .map_err(|_| anyhow::anyhow!("Another launcher operation is in progress"))?;
-            ensure!(!state.runner.busy(), "Stop TEQUILA before deleting its files");
+            ensure!(!state.runner.busy(), "Stop NightShift before deleting its files");
             native::clean(&config)
         })())
     })
@@ -538,7 +538,7 @@ async fn clear_shader_cache(state: State<'_, Launcher>, config: Config) -> Reply
                 .operations
                 .try_lock()
                 .map_err(|_| anyhow::anyhow!("Another launcher operation is in progress"))?;
-            ensure!(!state.runner.busy(), "Stop TEQUILA before clearing the shader cache");
+            ensure!(!state.runner.busy(), "Stop NightShift before clearing the shader cache");
             shader_cache::clear(&config)
         })())
     })
@@ -565,7 +565,7 @@ fn with_saves<T>(state: &Launcher, access: SaveAccess, action: impl FnOnce() -> 
         .try_lock()
         .map_err(|_| anyhow::anyhow!("Another launcher operation is in progress"))?;
     if matches!(access, SaveAccess::Replace) {
-        ensure!(!state.runner.busy(), "Stop TEQUILA before replacing saves");
+        ensure!(!state.runner.busy(), "Stop NightShift before replacing saves");
         // (Also one that an earlier launcher started.)
         ensure!(!native::running(), native::RUNNING);
     }
@@ -959,7 +959,7 @@ fn play_and_exit(app: AppHandle, config: Result<Config>) {
     if let Err(error) = &result {
         app.dialog()
             .message(format!("{error:#}"))
-            .title("TEQUILA")
+            .title("NightShift")
             .kind(MessageDialogKind::Error)
             .blocking_show();
     }
@@ -977,6 +977,7 @@ fn main() {
         .setup(move |app| {
             updater::recover_installation()?;
             updater::cleanup_old_launcher();
+            updater::adopt_new_name();
             let user_data = Path::new("F:/UserData");
             let portable = std::env::current_exe()
                 .ok()

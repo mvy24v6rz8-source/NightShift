@@ -722,7 +722,7 @@ fn prepare_command(config: &Config, root: &Path, kind: Kind) -> Result<Command> 
     let paths = &config.paths;
     ensure!(
         !config::is_launcher_exe(&paths.larp_exe),
-        "TEQUILA Executable is set to tequila-launcher.exe (the launcher itself). Select tequila.exe in Settings -> Game & Paths."
+        "NightShift Executable is set to the launcher itself. Select tequila.exe in Settings -> Game & Paths."
     );
     let mut child = command(&paths.larp_exe);
     child.current_dir(root);
@@ -1003,7 +1003,7 @@ fn prepare_command(config: &Config, root: &Path, kind: Kind) -> Result<Command> 
         child.env("LARP_MNK", "0");
     }
     if apply_truekeys_compat(&mut child, kind, &paths.game_dir, crate::debug_vars::given(&debug, RAW_MOUSE_THREAD).as_deref()) {
-        eprintln!("launcher: TrueKeys found in the game folder; Tequila's raw-mouse thread stays off");
+        eprintln!("launcher: TrueKeys found in the game folder; NightShift's raw-mouse thread stays off");
     }
     if !launch.allow_tearing {
         child.env("LARP_NO_TEARING", "1");
@@ -1777,11 +1777,11 @@ impl Runner {
         {
             ensure!(
                 !native::chosen(config),
-                "Preparing native shaders requires a newer TEQUILA core (tequila.exe). Update or rebuild tequila.exe."
+                "Preparing native shaders requires a newer NightShift core (tequila.exe). Update or rebuild tequila.exe."
             );
             ensure!(
                 config.launch.prepare_mode != "balanced",
-                "Balanced requires a newer TEQUILA core. Update or choose Fast or Full."
+                "Balanced requires a newer NightShift core. Update or choose Fast or Full."
             );
             output.status.done = None;
             output.status.total = None;
@@ -1991,7 +1991,7 @@ impl Runner {
                 } else {
                     match self.stop_overdue() {
                         Ok(false) => {}
-                        Ok(true) => output.note("TEQUILA did not end by itself and was stopped."),
+                        Ok(true) => output.note("NightShift did not end by itself and was stopped."),
                         Err(error) => output.note(format!("{error:#}")),
                     }
                 }
@@ -2102,7 +2102,7 @@ fn diagnose_panic(kind: Kind, code: Option<i32>, panic: &str) -> String {
         at.push('…');
     }
     format!(
-        "{} stopped on an internal TEQUILA error{code}: {at}. Check for updates or report it on GitHub with your logs (Console → Open Logs Folder).",
+        "{} stopped on an internal NightShift error{code}: {at}. Check for updates or report it on GitHub with your logs (Console → Open Logs Folder).",
         kind.label()
     )
 }
@@ -2182,7 +2182,7 @@ fn diagnose_exit_code(kind: Kind, code: Option<i32>, crash_tail: &str, unlocker:
             }
         }
         0xC000_0409 => {
-            "TEQUILA stopped unexpectedly (0xC0000409). Check Console → Open Logs Folder for the final error before restarting.".into()
+            "NightShift stopped unexpectedly (0xC0000409). Check Console → Open Logs Folder for the final error before restarting.".into()
         }
         0x8000_0003 => {
             if lower.contains("+0x3e42541") {
@@ -2206,10 +2206,10 @@ fn diagnose_exit_code(kind: Kind, code: Option<i32>, crash_tail: &str, unlocker:
             "Unsupported GPU (exit 78): Your GPU does not support DirectX 12 Hardware Ray Tracing (DXR), which this title requires (RTX 20-series / RX 6000-series or newer).".into()
         }
         1 if kind == Kind::Shaders => {
-            "Prepare Shaders ended with exit code 1 (0x00000001). Install runtimes in Runtimes → Install Standard Runtimes, exclude the Tequila folder in Windows Defender, and verify your game path in Setup. With Native mode ON, you can also click Play directly (check Open Logs Folder for details).".into()
+            "Prepare Shaders ended with exit code 1 (0x00000001). Install runtimes in Runtimes → Install Standard Runtimes, exclude the NightShift folder in Windows Defender, and verify your game path in Setup. With Native mode ON, you can also click Play directly (check Open Logs Folder for details).".into()
         }
         1 if kind == Kind::Play => {
-            "Play ended with exit code 1 (0x00000001). Install runtimes in Runtimes → Install Standard Runtimes, exclude the Tequila folder in Windows Defender, and check Open Logs Folder for the exact error.".into()
+            "Play ended with exit code 1 (0x00000001). Install runtimes in Runtimes → Install Standard Runtimes, exclude the NightShift folder in Windows Defender, and check Open Logs Folder for the exact error.".into()
         }
         _ => format!("{} ended with exit code {raw} ({hex:#010x})", kind.label()),
     }
@@ -2683,7 +2683,7 @@ mod tests {
             Some(101),
             "panicked at crates\\larp-shader\\src\\emit\\bitcode\\opt.rs:4211:27:",
         );
-        assert!(text.contains("internal TEQUILA error (0x00000065)"));
+        assert!(text.contains("internal NightShift error (0x00000065)"));
         assert!(text.contains("opt.rs:4211"));
         assert!(!text.contains("VRAM"));
     }

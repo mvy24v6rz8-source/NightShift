@@ -30,7 +30,7 @@ const MANIFEST: &str = "warm-manifest-";
 /// Shaders of mods converted for the native version (`apps/larp/src/native/modpacks.rs`): not the mods themselves.
 const MOD_CACHE: &str = "mod-cache";
 
-const STILL_RUNNING: &str = "TEQUILA is still running. Close it before clearing the shader cache.";
+const STILL_RUNNING: &str = "NightShift is still running. Close it before clearing the shader cache.";
 
 #[derive(Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]

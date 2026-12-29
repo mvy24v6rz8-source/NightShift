@@ -41,3 +41,34 @@ test("NightShift's changelog has a section the release step can find", () => {
   const log = read('../../docs/nightshift/CHANGELOG.md')
   assert.match(log, /^## 1\.0\.0\b/m)
 })
+
+test('the launcher shows NightShift, except where it really means Tequila', () => {
+  // Importing a Tequila profile, the credits and the engine's own log lines keep the name.
+  const keeps = /Tequila runtime|Import|import |[Pp]revious|older|Pick TEQUILA|TEQUILA detected|app\.tequila|'Tequila',|fork of Tequila|TequilaI|refreshTequila|renderTequila|open-tequila|tequila-browse/
+  const shown = read('../src/main.ts').split('\n').filter(line =>
+    /\b(TEQUILA|Tequila)\b(?![_-])/.test(line) && !keeps.test(line) && !/^\s*(\/\/|\*|\/\*)/.test(line))
+  assert.deepEqual(shown, [])
+  assert.match(read('../index.html'), /<title>NightShift<\/title>/)
+})
+
+test('the logo is NightShift\'s own, and the intro shows it still', () => {
+  assert.match(read('../src/main.ts'), /from '\.\/assets\/nightshift-logo\.png'/)
+  assert.ok(readFileSync(new URL('../src/assets/nightshift-logo.png', import.meta.url)).length > 10_000)
+  assert.match(read('../src/splash.ts'), /const NIGHTSHIFT_STILL: boolean = true/)
+})
+
+test('the launcher ships as NightShift.exe, and under the old name for launchers of 1.0', () => {
+  const pack = read('../../scripts/build-release.ps1')
+  assert.match(pack, /\$rootFiles = @\('tequila\.exe', 'tequila-launcher\.exe', 'NightShift\.exe'/)
+  assert.match(pack, /\$entryNames = @\('tequila\.exe', 'tequila-launcher\.exe', 'NightShift\.exe'\)/)
+  const updater = read('../src-tauri/src/updater.rs')
+  assert.match(updater, /"tequila\.exe" \| "NightShift\.exe" \| "tequila-launcher\.exe"/)
+  assert.match(updater, /install_dir\.join\("NightShift\.exe"\)/)
+  assert.match(read('../src-tauri/src/config.rs'), /eq_ignore_ascii_case\("nightshift\.exe"\)/)
+})
+
+test('the game program keeps its name: the driver files its shader cache by it', () => {
+  const pack = read('../../scripts/build-release.ps1')
+  assert.match(pack, /Join-Path \$payload 'tequila\.exe'/)
+  assert.match(read('../src-tauri/src/updater.rs'), /rel == Path::new\("tequila\.exe"\)/)
+})

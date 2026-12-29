@@ -234,7 +234,7 @@ export function createModsPage(host: ModsHost): ModsPage {
       ${names(data.hosts)}
       ${data.warnings.map(w => `<p class="mods-problem">${esc(w)}</p>`).join('')}
       ${data.catalogSize ? `<details class="modkit-fold"><summary>Automatic profiles <span>${auto.length} detected · ${ready} ready · ${data.catalogSize} in catalog</span></summary>
-        <p>Tequila checks installed files on each Native start. Settings apply when the required modules load. Script profiles check the Luau host only.</p>
+        <p>NightShift checks installed files on each Native start. Settings apply when the required modules load. Script profiles check the Luau host only.</p>
         ${auto.map(([id, name, caps, enabled]) => `<div class="modkit-line modkit-auto"><div><strong data-no-i18n>${esc(name)}</strong><span class="modkit-hint" data-no-i18n>${esc(caps)}</span></div>
           <label class="switch"><input type="checkbox" data-mod-profile="auto:${esc(id)}" aria-label="Enable automatic profile ${esc(name)}" ${enabled ? 'checked' : ''} ${lock}><span class="switch-track"></span></label></div>`).join('')}
       </details>` : ''}
@@ -244,7 +244,7 @@ export function createModsPage(host: ModsHost): ModsPage {
       ${inventory.length ? `<details class="modkit-fold"><summary>Plugin and script files</summary>${names(inventory)}</details>` : ''}
       <details class="modkit-fold"><summary>How to use profiles</summary>
         <p>Known mods are detected automatically. For custom settings, add a manual override under <code>compat/&lt;name&gt;/profile.ini</code>. Use Refresh to rescan. Profiles apply on the next Native start. Turning off a profile leaves the mod and built-in engine support in place.</p>
-        <p>Put compatible native shader containers in the profile’s <code>shaders</code> folder. Tequila converts changed packages at launch. Only the mod shader cache is counted above.</p>
+        <p>Put compatible native shader containers in the profile’s <code>shaders</code> folder. NightShift converts changed packages at launch. Only the mod shader cache is counted above.</p>
       </details>
     </section>`
   }
@@ -298,7 +298,7 @@ export function createModsPage(host: ModsHost): ModsPage {
       // VISE stays off by default; turning it on here downloads and installs the pinned runner automatically.
       const vise=releases.find(r=>r.id==='vise')
       const ownVise=vise && !selected('vise') && !lib.hosts.includes('vise')
-      if (vise && ownVise) body+=line(vise.name,`${vise.version} · Downloaded when you turn it on · Runs VISE mods and Luau scripts. While it is on, some of Tequila’s CPU optimizations are off.`,
+      if (vise && ownVise) body+=line(vise.name,`${vise.version} · Downloaded when you turn it on · Runs VISE mods and Luau scripts. While it is on, some of NightShift’s CPU optimizations are off.`,
         `<label class="switch"><input type="checkbox" data-vise aria-label="Enable ${esc(vise.name)}" ${lock}><span class="switch-track"></span></label>`,'Off','idle')
       body+=packages.map(p=>{
         const missingFiles=missing[p.id]||[]

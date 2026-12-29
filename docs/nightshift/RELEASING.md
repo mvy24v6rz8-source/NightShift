@@ -35,9 +35,15 @@ When recompdev/tequila publishes a release:
 5. `cd launcher && npm test && npx tsc --noEmit && npx vite build`, then run the workflow "Release Windows x64"
    from `main` with the next NightShift version (no dash in it) and `lto: fat`.
 
-## Renaming (open)
+## Names (decided 2026-12-28)
 
-The owner wants "NightShift" everywhere: text, artwork, the launcher and the program. Text and artwork are free of
-Rule 1. The launcher program can be renamed, with one manual download because the 1.0.x updater only knows
-`tequila-launcher.exe`. Renaming `tequila.exe` conflicts with Rule 1 (driver cache and per-program settings are
-filed by its name) and touches the engine; it waits for the owner's decision.
+- The launcher shows "NightShift" and ships as `NightShift.exe`. The zip also carries the same program as
+  `tequila-launcher.exe`: the updater of 1.0 knows no other name, and an old shortcut keeps working. The built
+  file is still `tequila-launcher.exe` (Cargo package name unchanged); `scripts/build-release.ps1` copies it.
+- `tequila.exe`, the `native` folder and the in-game overlay text keep their names (Rule 1; the owner chose this).
+- "Tequila" stays in the credits and in "Import from Tequila", which mean Tequila.
+- Logo and icon are option B, made by `docs/nightshift/art/render.py` from `logo.html` and `icon.html`.
+- The intro shows the logo still (`NIGHTSHIFT_STILL` in `launcher/src/splash.ts`): the chrome film and the
+  handwriting are drawn from the outlines of the Tequila lettering.
+- Do not rename text in `xemfg.rs` (marks it wrote into files are recognised by their wording), `report.rs`
+  (placeholders) or the lines of `main.ts` that read the engine's log ("Tequila runtime …").

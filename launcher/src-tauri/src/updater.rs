@@ -302,6 +302,22 @@ pub fn cleanup_old_launcher() {
     }
 }
 
+/// NightShift: the launcher is `NightShift.exe` since 1.1. One that an updater of 1.0 put under the old name
+/// copies itself there once, so that the folder holds the program under its own name too.
+pub fn adopt_new_name() {
+    let Ok(exe) = std::env::current_exe() else {
+        return;
+    };
+    let old = exe
+        .file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| name.eq_ignore_ascii_case("tequila-launcher.exe"));
+    let named = exe.with_file_name("NightShift.exe");
+    if old && !named.exists() {
+        let _ = fs::copy(&exe, &named);
+    }
+}
+
 fn append_suffix(path: &Path, suffix: &str) -> PathBuf {
     let mut os = path.as_os_str().to_os_string();
     os.push(suffix);
@@ -316,9 +332,9 @@ pub fn check(allow_dev_updates: bool) -> Result<UpdateInfo> {
             current_version: CURRENT_VERSION.to_owned(),
             latest_version: CURRENT_VERSION.to_owned(),
             update_available: false,
-            release_name: format!("TEQUILA v{CURRENT_VERSION}"),
+            release_name: format!("NightShift v{CURRENT_VERSION}"),
             release_url: "https://github.com/recompdev/tequila".to_owned(),
-            notes: "Standalone Tequila community build (auto-update repository not configured).".to_owned(),
+            notes: "Standalone NightShift community build (auto-update repository not configured).".to_owned(),
             asset_url: None,
             asset_size: None,
             checksums_url: None,
@@ -353,7 +369,7 @@ fn check_source(source: Source) -> Result<UpdateInfo> {
         .header("Accept", "application/vnd.github+json")
         .header("X-GitHub-Api-Version", "2022-11-28")
         .send()
-        .with_context(|| format!("Checking {} for TEQUILA updates", source.name))?;
+        .with_context(|| format!("Checking {} for NightShift updates", source.name))?;
     // Follow /latest without fetching the release HTML or spending another API request.
     check_response(source, response, || {
         client.head(source.latest_page()).send()
@@ -551,7 +567,7 @@ fn download_verified_zip(
     emit_progress(
         app,
         "downloading",
-        format!("Downloading TEQUILA v{}…", info.latest_version),
+        format!("Downloading NightShift v{}…", info.latest_version),
         0,
         info.asset_size,
     );
@@ -595,7 +611,7 @@ fn download_verified_zip(
             emit_progress(
                 app,
                 "downloading",
-                format!("Downloading TEQUILA v{}…", info.latest_version),
+                format!("Downloading NightShift v{}…", info.latest_version),
                 downloaded,
                 total,
             );
@@ -675,7 +691,7 @@ fn allowed_release_entry(raw: &str) -> Option<PathBuf> {
     let second = iter.next();
     match (first, second) {
         (
-            "tequila.exe" | "tequila-launcher.exe" | "LICENSE" | "ATTRIBUTION.md" | "README.md"
+            "tequila.exe" | "NightShift.exe" | "tequila-launcher.exe" | "LICENSE" | "ATTRIBUTION.md" | "README.md"
             | "CHANGELOG.md",
             None,
         ) => Some(clean),
@@ -714,7 +730,7 @@ fn write_atomic_file(dest: &Path, bytes: &[u8]) -> Result<()> {
             if dest.exists() {
                 fs::remove_file(dest).with_context(|| {
                     format!(
-                        "Could not replace {} — close TEQUILA / the game before updating",
+                        "Could not replace {} — close NightShift / the game before updating",
                         dest.display()
                     )
                 })?;
@@ -739,7 +755,7 @@ struct Journal {
 fn install_lock(root: &Path) -> Result<File> {
     let file = File::options().read(true).write(true).create(true).truncate(false)
         .open(root.join(".tequila-install.lock"))?;
-    file.try_lock().context("Another TEQUILA installation is running")?;
+    file.try_lock().context("Another NightShift installation is running")?;
     Ok(file)
 }
 
@@ -800,7 +816,8 @@ fn recover(root: &Path, launched: Option<&Path>) -> Result<()> {
             });
             ensure!(
                 (checked.as_ref() == Some(path) || retired)
-                    && path != Path::new("tequila-launcher.exe"),
+                    && path != Path::new("tequila-launcher.exe")
+                    && path != Path::new("NightShift.exe"),
                 "Unexpected rollback destination"
             );
             let dest = root.join(path);
@@ -826,7 +843,7 @@ pub fn recover_installation() -> Result<()> {
     let root = exe.parent().context("Missing install directory")?;
     if root.join(JOURNAL).try_exists()? {
         let _lock = install_lock(root)?;
-        recover(root, Some(&exe)).context("Restoring an interrupted TEQUILA update")?;
+        recover(root, Some(&exe)).context("Restoring an interrupted NightShift update")?;
     }
     Ok(())
 }
@@ -921,7 +938,7 @@ fn collect_retired_shaders(
 /// Returns any new `tequila-launcher.exe` bytes separately so the caller can perform
 /// self-replacement only after every non-launcher file (including `tequila.exe`) succeeds.
 fn apply_archive(archive_file: File, install_dir: &Path) -> Result<(Option<Vec<u8>>, bool)> {
-    ensure!(!install_dir.join(JOURNAL).try_exists()?, "Restart TEQUILA to recover the previous update");
+    ensure!(!install_dir.join(JOURNAL).try_exists()?, "Restart NightShift to recover the previous update");
     let mut archive = ZipArchive::new(archive_file).context("Opening downloaded ZIP archive")?;
     let mut entries: Vec<(PathBuf, Vec<u8>)> = Vec::new();
     let mut launcher_bytes: Option<Vec<u8>> = None;
@@ -957,7 +974,9 @@ fn apply_archive(archive_file: File, install_dir: &Path) -> Result<(Option<Vec<u
             "Archive member {} exceeded size limit",
             rel.display()
         );
-        if rel == Path::new("tequila-launcher.exe") {
+        // NightShift: the launcher comes under its name and, for launchers of 1.0, under the old one. Both are the
+        // same program, and neither is written here: the running one is replaced on its own, below.
+        if rel == Path::new("NightShift.exe") || rel == Path::new("tequila-launcher.exe") {
             launcher_bytes = Some(bytes);
         } else {
             if rel == Path::new("tequila.exe") {
@@ -969,7 +988,7 @@ fn apply_archive(archive_file: File, install_dir: &Path) -> Result<(Option<Vec<u
 
     ensure!(
         !entries.is_empty() || launcher_bytes.is_some(),
-        "Downloaded release archive contained no TEQUILA files"
+        "Downloaded release archive contained no NightShift files"
     );
 
     // Replace tequila.exe first so if an external game process holds a lock we abort cleanly
@@ -1036,7 +1055,7 @@ pub fn install_and_restart(
 ) -> Result<UpdateInfo> {
     let info = check(allow_dev_updates)?;
     if !info.update_available {
-        bail!("TEQUILA v{} is already up to date", info.current_version);
+        bail!("NightShift v{} is already up to date", info.current_version);
     }
 
     let current_exe = std::env::current_exe().context("Locating current launcher executable")?;
@@ -1045,12 +1064,12 @@ pub fn install_and_restart(
             .parent()
             .map(Path::to_owned)
             .or_else(|| current_exe.parent().map(Path::to_owned))
-            .context("Could not determine TEQUILA install directory")?
+            .context("Could not determine NightShift install directory")?
     } else {
         current_exe
             .parent()
             .map(Path::to_owned)
-            .context("Could not determine TEQUILA install directory")?
+            .context("Could not determine NightShift install directory")?
     };
 
     let client = http_client(Duration::from_secs(300))?;
@@ -1059,7 +1078,7 @@ pub fn install_and_restart(
     emit_progress(
         app,
         "installing",
-        format!("Installing TEQUILA v{}…", info.latest_version),
+        format!("Installing NightShift v{}…", info.latest_version),
         0,
         None,
     );
@@ -1092,17 +1111,22 @@ pub fn install_and_restart(
 
     let mut relaunch_target = current_exe.clone();
     if let Some(new_launcher) = launcher_bytes {
-        let canonical_launcher = install_dir.join("tequila-launcher.exe");
-        if canonical_launcher != current_exe {
-            let _ = write_atomic_file(&canonical_launcher, &new_launcher);
+        let canonical_launcher = install_dir.join("NightShift.exe");
+        if canonical_launcher != current_exe && write_atomic_file(&canonical_launcher, &new_launcher).is_ok() {
             relaunch_target = canonical_launcher;
+        }
+        // NightShift: where the launcher still lies under its old name, it is kept in step, so that an old
+        // shortcut opens this version too.
+        let old_name = install_dir.join("tequila-launcher.exe");
+        if old_name != current_exe && old_name.is_file() {
+            let _ = write_atomic_file(&old_name, &new_launcher);
         }
     }
 
     emit_progress(
         app,
         "restarting",
-        format!("Updated to v{} — restarting TEQUILA…", info.latest_version),
+        format!("Updated to v{} — restarting NightShift…", info.latest_version),
         0,
         None,
     );

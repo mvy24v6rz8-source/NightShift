@@ -3,7 +3,8 @@ import { listen } from '@tauri-apps/api/event'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { open, save } from '@tauri-apps/plugin-dialog'
-import tequilaLogoUrl from './assets/tequila-logo.png'
+// NightShift: its own wordmark (docs/nightshift/art); Tequila's picture stays in the folder, unused.
+import tequilaLogoUrl from './assets/nightshift-logo.png'
 import { BASED_ON } from './nightshift/tune.js'
 import { knownDisplays, refreshDisplays, renderMyPc, type MyPcContext } from './nightshift/mypc'
 import { displayChecks } from './nightshift/displays.js'
@@ -740,7 +741,7 @@ function renderDevModeTip(): void {
   if (!host) return
   host.hidden = devModeTipDismissed || !hardware?.developerModeTip || (tab !== 'Play' && tab !== 'Setup' && tab !== 'MyPC')
   if (host.hidden || host.firstChild) return
-  host.innerHTML = `<div class="notice-body"><strong>Reduce stutters on NVIDIA graphics</strong><span>Windows Developer Mode is off. Turning it on lets TEQUILA stop NVIDIA's background shader compiler from running while you play, which can reduce stutters. Restart the game afterwards.</span><div class="notice-actions"><button type="button" class="btn sm primary" data-action="open-developer-settings"><span>Open Developer Settings</span></button><button type="button" class="btn sm" data-action="dismiss-devmode-tip"><span>Dismiss</span></button></div></div>`
+  host.innerHTML = `<div class="notice-body"><strong>Reduce stutters on NVIDIA graphics</strong><span>Windows Developer Mode is off. Turning it on lets NightShift stop NVIDIA's background shader compiler from running while you play, which can reduce stutters. Restart the game afterwards.</span><div class="notice-actions"><button type="button" class="btn sm primary" data-action="open-developer-settings"><span>Open Developer Settings</span></button><button type="button" class="btn sm" data-action="dismiss-devmode-tip"><span>Dismiss</span></button></div></div>`
 }
 
 function dismissDevModeTip(): void {
@@ -1785,7 +1786,7 @@ function renderQuickGraphicsInner(): string {
       )}
       <div class="quick-item quick-item-engine">
         <div class="quick-copy">
-          <span class="quick-label">Tequila Engine Optimizations</span>
+          <span class="quick-label">NightShift Engine Optimizations</span>
           <small class="quick-hint">Hybrid P/E-core scheduling · Zero-freeze RR · RAM PSO cache · Fat LTO AVX2</small>
         </div>
         <div class="quick-pair">
@@ -2716,7 +2717,7 @@ function renderAppearanceSection(): string {
             <div class="setting-label-row">
               <span class="setting-label">Color Theme</span>
             </div>
-            <p class="setting-desc">Applies to the TEQUILA launcher and all in-game overlays (F9 performance HUD, F10 menu, pipeline progress). Default: Sunset.</p>
+            <p class="setting-desc">Applies to the NightShift launcher and all in-game overlays (F9 performance HUD, F10 menu, pipeline progress). Default: Sunset.</p>
           </div>
           <div class="setting-control-cell">
             <div class="theme-presets-inline">${chips}</div>
@@ -4577,7 +4578,7 @@ async function exportSettings(): Promise<void> {
   const path = await save({
     title: 'Export settings',
     defaultPath: `tequila-settings-${date}.json`,
-    filters: [{ name: 'Tequila settings', extensions: ['json'] }],
+    filters: [{ name: 'NightShift settings', extensions: ['json'] }],
   })
   if (!path) return
   await flushSettingWrites()
@@ -4596,7 +4597,7 @@ async function importSettings(): Promise<void> {
     title: 'Import settings',
     multiple: false,
     directory: false,
-    filters: [{ name: 'Tequila settings', extensions: ['json'] }],
+    filters: [{ name: 'NightShift settings', extensions: ['json'] }],
   })
   if (typeof chosen !== 'string') return
   const dataDir = config.paths.dataDir
@@ -5023,7 +5024,7 @@ function renderSaves(): string {
         <div class="runtimes-summary-top">
           <span class="card-title">Coming from LarpCity?</span>
         </div>
-        <div class="runtimes-dir"><span class="runtimes-dir-text">Bring your story saves over. Your current TEQUILA saves are backed up first, never deleted.</span></div>
+        <div class="runtimes-dir"><span class="runtimes-dir-text">Bring your story saves over. Your current NightShift saves are backed up first, never deleted.</span></div>
       </div>
       <div class="runtimes-top-actions">
         <button type="button" class="btn sm" data-action="saves-browse">${icons.folder}<span>Pick folder</span></button>
@@ -5239,7 +5240,7 @@ function renderVkMigration(): string {
   const statusPill = !p
     ? `<span class="readiness-pill"><span class="dot hollow"></span><span>Scanning…</span></span>`
     : p.sameAsCurrent
-      ? `<span class="readiness-pill"><span class="dot warn"></span><span>Same as TEQUILA profile</span></span>`
+      ? `<span class="readiness-pill"><span class="dot warn"></span><span>Same as NightShift profile</span></span>`
       : p.found
         ? `<span class="readiness-pill"><span class="dot ok"></span><span>${p.autoDetected ? 'VK detected' : 'Folder ready'}</span></span>`
         : `<span class="readiness-pill"><span class="dot hollow"></span><span>Not found automatically</span></span>`
@@ -5302,7 +5303,7 @@ function renderVkMigration(): string {
       ? `<div class="vk-report-banner is-ok">
           <strong>Imported ${vkReport.filesCopied} file${vkReport.filesCopied === 1 ? '' : 's'} from VK</strong>
           <span>${esc(vkReport.importedSections.join(' · '))}</span>
-          <small>TEQUILA backup saved to: <code>${esc(vkReport.backupPath)}</code></small>
+          <small>NightShift backup saved to: <code>${esc(vkReport.backupPath)}</code></small>
         </div>`
       : ''
 
@@ -5984,7 +5985,7 @@ function recheckUpdates(): void {
 async function installUpdate(): Promise<void> {
   if (updateInstalling) return
   if (isBusyProcess()) {
-    setNotice('Stop TEQUILA before installing an update.', true)
+    setNotice('Stop NightShift before installing an update.', true)
     return
   }
   if (runtimeBusy) {
@@ -6535,9 +6536,9 @@ function mountShell(): void {
     <div class="app-frame teq-shell" id="app-frame" data-tab="${tab}">
       <header class="top-nav" data-tauri-drag-region>
         <div class="top-nav-brand" data-tauri-drag-region>
-          <button type="button" class="brand-home" data-tab="Play" title="Tequila — Home">
-            <img class="brand-logo-img" src="${tequilaLogoUrl}" alt="Tequila" draggable="false" />
-            <span class="brand-logo-fallback">Tequila</span>
+          <button type="button" class="brand-home" data-tab="Play" title="NightShift — Home">
+            <img class="brand-logo-img" src="${tequilaLogoUrl}" alt="NightShift" draggable="false" />
+            <span class="brand-logo-fallback">NightShift</span>
           </button>
         </div>
 
@@ -6568,7 +6569,7 @@ function mountShell(): void {
           <button type="button" class="top-bmc-btn" data-action="open-link" data-link="bmc" title="Buy Me a Coffee — buymeacoffee.com/recompdev">
             ${icons.kofi}<span>Buy me a coffee</span>
           </button>
-          <button type="button" class="top-ver-btn" id="rail-update-btn" data-action="check-update" title="Check for TEQUILA updates">
+          <button type="button" class="top-ver-btn" id="rail-update-btn" data-action="check-update" title="Check for NightShift updates">
             <span class="rail-update-ver">v${esc(boot?.appVersion || packageVersion)}</span>
           </button>
           <div class="win-controls" aria-label="Window controls">
@@ -6583,14 +6584,14 @@ function mountShell(): void {
         <div class="teq-cinema-stage" style="background-image:url('${cinemaStageUrl}')" aria-hidden="true"></div>
         <main class="canvas" id="canvas">
           <div class="canvas-inner">
-            <section class="teq-hero" id="teq-hero" aria-label="Tequila Command Center">
+            <section class="teq-hero" id="teq-hero" aria-label="NightShift Command Center">
               <div class="teq-hero-bg" style="background-image:url('${cinemaStageUrl}')" aria-hidden="true"></div>
               <div class="teq-hero-scrim" aria-hidden="true"></div>
               <div class="teq-hero-content">
                 <div class="teq-hero-left">
                   <div class="teq-hero-brand">
-                    <img class="teq-hero-logo" src="${tequilaLogoUrl}" alt="Tequila" draggable="false" />
-                    <span class="teq-hero-fallback">Tequila</span>
+                    <img class="teq-hero-logo" src="${tequilaLogoUrl}" alt="NightShift" draggable="false" />
+                    <span class="teq-hero-fallback">NightShift</span>
                   </div>
                   <div class="teq-hero-copy">
                     <h1 class="page-title" id="topbar-title">Play</h1>
@@ -6619,7 +6620,7 @@ function mountShell(): void {
               </div>
             </section>
 
-            <div class="update-banner" id="update-banner" role="region" aria-label="TEQUILA update" hidden></div>
+            <div class="update-banner" id="update-banner" role="region" aria-label="NightShift update" hidden></div>
             <div class="notice" id="notice" role="status" hidden></div>
             <div class="notice" id="devmode-tip" role="status" hidden></div>
             <div id="pane" role="tabpanel"></div>

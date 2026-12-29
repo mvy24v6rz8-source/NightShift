@@ -297,7 +297,7 @@ pub fn made_shaders(folder: &Path) -> Vec<PathBuf> {
 }
 
 pub fn state(config: &Config) -> Result<State> {
-    let Some(folder) = folder(&config.paths.larp_exe) else { bail!("Select the TEQUILA executable (tequila.exe)") };
+    let Some(folder) = folder(&config.paths.larp_exe) else { bail!("Select the NightShift executable (tequila.exe)") };
     let cache = &config.paths.cache_dir;
     let root = &folder.parent().unwrap_or(&folder).to_owned();
     let is_made = folder.join(PACK).is_file();
@@ -328,7 +328,7 @@ pub fn clean(config: &Config) -> Result<u64> {
 }
 
 fn clean_unless(config: &Config, running: bool) -> Result<u64> {
-    let Some(folder) = folder(&config.paths.larp_exe) else { bail!("Select the TEQUILA executable (tequila.exe)") };
+    let Some(folder) = folder(&config.paths.larp_exe) else { bail!("Select the NightShift executable (tequila.exe)") };
     ensure!(!running, RUNNING);
     stop_later(&folder)?;
     let mut paths = made(&folder);

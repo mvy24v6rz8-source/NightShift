@@ -19,7 +19,7 @@ export const pathFields: PathFieldMeta[] = [
   },
   {
     key: 'larpExe',
-    label: 'TEQUILA Core (tequila.exe)',
+    label: 'NightShift Core (tequila.exe)',
     shortLabel: 'tequila.exe',
     ext: 'exe',
     help: 'Path to tequila.exe',

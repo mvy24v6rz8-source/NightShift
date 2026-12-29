@@ -12,6 +12,9 @@
 
 import { playLogoFilm, type LogoFilm } from './logo3d'
 
+/** NightShift: always the still logo (see `open`). */
+const NIGHTSHIFT_STILL: boolean = true
+
 /** Ends the running film at once; null when none is running. */
 let cut: (() => void) | null = null
 let played = false
@@ -105,10 +108,12 @@ function open(host: HTMLElement, logoUrl: string, backdropUrl?: string): void {
 
   /* ---- what is shown */
 
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+  // NightShift: the chrome film and the handwriting are drawn from the outlines of the Tequila lettering, so the
+  // NightShift logo fades in still instead.
+  if (NIGHTSHIFT_STILL || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
     splash.dataset.mode = 'still'
-    splash.insertAdjacentHTML('afterbegin', `${scenery(backdropUrl)}<img class="teq-splash-still" src="${logoUrl}" alt="Tequila" draggable="false" />`)
-    timer = window.setTimeout(() => leave('is-leaving', 260), 1000)
+    splash.insertAdjacentHTML('afterbegin', `${scenery(backdropUrl)}<img class="teq-splash-still" src="${logoUrl}" alt="NightShift" draggable="false" />`)
+    timer = window.setTimeout(() => leave('is-leaving', 260), NIGHTSHIFT_STILL ? 1500 : 1000)
     return
   }
 

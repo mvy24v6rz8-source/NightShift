@@ -67,7 +67,7 @@ pub fn ask<'a>(players: &'a [Player], gone: &dyn Fn() -> bool) -> Result<Option<
     const FIRST_BUTTON: i32 = 100;
     // (An `&` alone would underline the letter behind it.)
     let names: Vec<_> = players.iter().map(|p| p.name.replace('&', "&&")).collect();
-    let pressed = dialog::ask("TEQUILA", "Who's playing?", "Each player has their own game saves.", FIRST_BUTTON, &names, gone)?;
+    let pressed = dialog::ask("NightShift", "Who's playing?", "Each player has their own game saves.", FIRST_BUTTON, &names, gone)?;
     Ok(usize::try_from(pressed - FIRST_BUTTON).ok().and_then(|at| players.get(at)))
 }
 

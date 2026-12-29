@@ -887,7 +887,8 @@ pub fn is_launcher_exe(path: &Path) -> bool {
         .file_name()
         .and_then(|n| n.to_str())
         .is_some_and(|n| {
-            n.eq_ignore_ascii_case("tequila-launcher.exe")
+            n.eq_ignore_ascii_case("nightshift.exe")
+                || n.eq_ignore_ascii_case("tequila-launcher.exe")
                 || n.eq_ignore_ascii_case("vodka-launcher.exe")
                 || n.eq_ignore_ascii_case("larp-launcher.exe")
         });
@@ -922,11 +923,11 @@ pub fn validate_path(key: &str, path: &Path) -> Result<()> {
                     && path
                         .extension()
                         .is_some_and(|ext| ext.eq_ignore_ascii_case("exe")),
-                "Select the TEQUILA executable (tequila.exe)"
+                "Select the NightShift executable (tequila.exe)"
             );
             ensure!(
                 !is_launcher_exe(path),
-                "That is the launcher itself (tequila-launcher.exe). Select tequila.exe instead."
+                "That is the launcher itself. Select tequila.exe instead."
             );
         }
         "dataDir" => {

@@ -12,6 +12,11 @@ The version number is not in this list: the manifests keep Tequila's number, and
 | `launcher/src/main.ts` | Three "TEQUILA" strings on the Play page; imports; a `MyPC` entry in `TABS`, the page title, the subtitle and `renderPane`; `myPcContext()`; the start tab in `refreshReady`; `mayPlayAfterChecks()` and one line in `launchProcess`; My PC re-drawn from `selectTab`, `refreshSettings` and the `process-status` listener; the About line and the four update-banner strings | Name shown to the owner; hooks for the My PC tab |
 | `launcher/src/types.ts` | `'MyPC'` added to `Tab` | The new tab |
 | `launcher/src-tauri/src/main.rs` | One `mod` line and one command in the handler list | Registers `display_info` |
+| `launcher/src/main.ts`, `controls.ts`, `palette.ts`, `mods/mods.ts`, `mods/strings.json`, `marketplace/strings.json`, `launcher/index.html` | "TEQUILA"/"Tequila" → "NightShift" in shown text (1.1.0); the logo import | The owner wants the NightShift name everywhere |
+| `launcher/src-tauri/src/config.rs`, `main.rs`, `native.rs`, `pcsetup.rs`, `players.rs`, `process.rs`, `shader_cache.rs`, `support.rs`, `updater.rs` | The same in messages (1.1.0); in `updater.rs` and `config.rs` also the name `NightShift.exe`, and `adopt_new_name()` called from `main.rs` | Name; the launcher's new program name |
+| `launcher/src/splash.ts` | `NIGHTSHIFT_STILL`: the still logo is always shown | The film is drawn from Tequila's lettering |
+| `launcher/src-tauri/icons/icon.ico` | Replaced by NightShift's icon | Own artwork |
+| `scripts/build-release.ps1` | `NightShift.exe` added to the payload, the zip and the checks | The launcher's new program name |
 | `README.md` | Four lines added at the top | Says what the fork is and credits Tequila |
 
 ## Added files
@@ -21,6 +26,7 @@ The version number is not in this list: the manifests keep Tequila's number, and
 | `launcher/src/nightshift/tune.js`, `tune.d.ts` | Tuning logic for the target PC |
 | `launcher/src/nightshift/displays.js`, `displays.d.ts` | The two monitor checks |
 | `launcher/src/nightshift/mypc.ts`, `nightshift.css` | The My PC tab |
+| `launcher/src/assets/nightshift-logo.png`, `docs/nightshift/art/` | NightShift's wordmark and icon, and what they are rendered from |
 | `launcher/src/nightshift/latest.js`, `latest.d.ts`, `launcher/tests/nightshift-latest.test.mjs` | A value read again on every refresh (the screens) |
 | `launcher/src/nightshift/prelaunch.ts` | The word before Play when a check needs it |
 | `launcher/src-tauri/src/nightshift_displays.rs` | Reads each screen's size and refresh rate from Windows |
