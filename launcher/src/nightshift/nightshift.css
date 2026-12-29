@@ -1,0 +1,22 @@
+/* NightShift (GPL-3.0-or-later). Only the launcher's own theme variables: every theme fits without more. */
+.ns-parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 24px; margin-top: 12px; }
+.ns-part { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.ns-part-label { color: var(--fg-muted); }
+.ns-part-value { color: var(--fg); text-align: right; }
+.ns-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+.ns-table th, .ns-table td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
+.ns-table thead th { color: var(--fg-subtle); font-weight: 500; }
+.ns-table tbody th { color: var(--fg); font-weight: 500; white-space: nowrap; }
+.ns-table td { color: var(--fg-muted); }
+.ns-table .ns-differs td:nth-child(3) { color: var(--accent); font-weight: 600; }
+.ns-same { color: var(--fg-subtle); }
+.ns-reason { max-width: 44ch; }
+.ns-note { color: var(--fg-subtle); margin: 12px 0 0; }
+.ns-actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+.ns-ask { color: var(--fg); margin-right: auto; }
+.ns-message { color: var(--ok); margin: 12px 0 0; }
+.ns-prelaunch { margin-bottom: 14px; }
+.ns-prelaunch-list { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.ns-prelaunch-list li { display: grid; gap: 2px; }
+.ns-prelaunch-list strong { color: var(--fg); }
+.ns-prelaunch-list span { color: var(--fg-muted); }

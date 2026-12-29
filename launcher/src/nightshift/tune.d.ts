@@ -23,3 +23,8 @@ export function changesFor(
   currentSettings: Record<string, string> | null,
 ): TuneChange[]
 export function undoFrom(changes: TuneChange[]): TuneUndo
+export function describeHardware(
+  hardware: Partial<TuneHardware> | null | undefined,
+  displays: Array<{ name: string; width: number; height: number; refreshHz: number; maxRefreshHz: number; primary: boolean }> | null | undefined,
+): Array<{ label: string; value: string }>
+export function showValue(key: string, value: TuneValue | undefined): string

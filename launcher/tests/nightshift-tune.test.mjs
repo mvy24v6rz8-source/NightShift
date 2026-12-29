@@ -63,3 +63,48 @@ test('a setting missing from the settings file counts as a change from nothing',
   const changes = changesFor(t, t.launch, rest)
   assert.deepEqual(changes.map(c => [c.key, c.from, c.to]), [['beer_rr', null, 'off']])
 })
+
+import { describeHardware } from '../src/nightshift/tune.js'
+
+test('the target PC is described part by part', () => {
+  const rows = describeHardware(PC, [
+    { name: 'Dell AW2726DM', width: 2560, height: 1440, refreshHz: 240, maxRefreshHz: 240, primary: true },
+    { name: 'AOC 27G50F', width: 1920, height: 1080, refreshHz: 144, maxRefreshHz: 144, primary: false },
+  ])
+  assert.deepEqual(rows, [
+    { label: 'Graphics card', value: 'NVIDIA GeForce RTX 5070' },
+    { label: 'Graphics memory', value: '12 GB' },
+    { label: 'Processor', value: 'AMD Ryzen 7 7800X3D 8-Core Processor' },
+    { label: 'Threads', value: '16' },
+    { label: 'RAM', value: '32 GB' },
+    { label: 'Main screen', value: 'Dell AW2726DM · 2560×1440 · 240 Hz' },
+    { label: 'Screen 2', value: 'AOC 27G50F · 1920×1080 · 144 Hz' },
+  ])
+})
+
+test('parts that could not be read say so', () => {
+  const rows = describeHardware({ gpu: null, vramBytes: null, ramBytes: null, logicalCores: 0, cpu: { name: null } }, [])
+  assert.deepEqual(rows.map(r => r.value), ['not detected', 'not detected', 'not detected', 'not detected', 'not detected', 'not detected'])
+  assert.equal(rows.at(-1).label, 'Screens')
+  assert.deepEqual(describeHardware(null, null).map(r => r.value), Array(6).fill('not detected'))
+})
+
+test('a screen whose refresh rate is unknown is listed without one', () => {
+  const rows = describeHardware(PC, [{ name: '', width: 1920, height: 1080, refreshHz: 0, maxRefreshHz: 0, primary: true }])
+  assert.deepEqual(rows.at(-1), { label: 'Main screen', value: 'Display · 1920×1080' })
+})
+
+import { showValue } from '../src/nightshift/tune.js'
+
+test('values are shown in words', () => {
+  assert.equal(showValue('subrenderWorkers', 0), 'Auto')
+  assert.equal(showValue('subrenderWorkers', 8), '8')
+  assert.equal(showValue('beer_rr', null), 'not set')
+  assert.equal(showValue('console', 'series-x'), 'Series X')
+  assert.equal(showValue('frame_generation', '2x'), '2×')
+  assert.equal(showValue('resolution', '2560x1440'), '2560×1440')
+  assert.equal(showValue('resolution', 'default'), 'Auto')
+  assert.equal(showValue('upscaler', 'dlss'), 'DLSS')
+  assert.equal(showValue('texture_streaming_quality', 'medium'), 'Medium')
+  assert.equal(showValue('vsync', true), 'On')
+})

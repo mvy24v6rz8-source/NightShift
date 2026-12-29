@@ -46,7 +46,7 @@ export function tuneFor(hardware, mainDisplay) {
   }
   if (mainDisplay) {
     launch.frameCap = 'auto'
-    reasons.frameCap = `Sits just below the screen's ${mainDisplay.refreshHz || ''} Hz, which keeps variable refresh engaged.`.replace('  ', ' ')
+    reasons.frameCap = 'Sits just below the screen\'s refresh rate, which keeps variable refresh engaged.'
   }
   launch.subrenderWorkers = 0
   reasons.subrenderWorkers = `Auto picks the larger worker count for ${hardware.logicalCores} threads.`
@@ -92,4 +92,44 @@ export function undoFrom(changes) {
   const undo = { launch: {}, settings: {} }
   for (const change of changes) undo[change.store][change.key] = change.from
   return undo
+}
+
+const NONE = 'not detected'
+
+/** Whole gigabytes as the box says them: a 12 GB card reports a little under 12 GiB. */
+const gigabytes = bytes => (bytes > 0 ? `${Math.round(bytes / GIB)} GB` : NONE)
+
+/** The rows of the My PC list: one per part, then one per screen with the main one first. */
+export function describeHardware(hardware, displays) {
+  const rows = [
+    { label: 'Graphics card', value: hardware?.gpu || NONE },
+    { label: 'Graphics memory', value: gigabytes(hardware?.vramBytes ?? 0) },
+    { label: 'Processor', value: hardware?.cpu?.name?.trim() || NONE },
+    { label: 'Threads', value: hardware?.logicalCores > 0 ? String(hardware.logicalCores) : NONE },
+    { label: 'RAM', value: gigabytes(hardware?.ramBytes ?? 0) },
+  ]
+  const screens = Array.isArray(displays) ? displays.filter(Boolean) : []
+  if (!screens.length) return [...rows, { label: 'Screens', value: NONE }]
+  const ordered = [...screens.filter(d => d.primary), ...screens.filter(d => !d.primary)]
+  ordered.forEach((d, index) => {
+    const parts = [d.name || 'Display', `${d.width}×${d.height}`]
+    if (d.refreshHz > 0) parts.push(`${d.refreshHz} Hz`)
+    rows.push({ label: d.primary ? 'Main screen' : `Screen ${index + 1}`, value: parts.join(' · ') })
+  })
+  return rows
+}
+
+const WORDS = { 'series-x': 'Series X', 'series-s': 'Series S', dlss: 'DLSS', fsr: 'FSR', xess: 'XeSS', default: 'Auto', auto: 'Auto' }
+
+/** A setting's value as the owner reads it. */
+export function showValue(key, value) {
+  if (value === null || value === undefined || value === '') return 'not set'
+  if (value === true) return 'On'
+  if (value === false) return 'Off'
+  if (key === 'subrenderWorkers' && value === 0) return 'Auto'
+  const text = String(value)
+  if (WORDS[text]) return WORDS[text]
+  if (/^\d+x\d+$/.test(text)) return text.replace('x', '×')
+  if (/^\d+x$/.test(text)) return text.replace('x', '×')
+  return text.charAt(0).toUpperCase() + text.slice(1)
 }

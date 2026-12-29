@@ -5,6 +5,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 import { open, save } from '@tauri-apps/plugin-dialog'
 import tequilaLogoUrl from './assets/tequila-logo.png'
 import { BASED_ON } from './nightshift/tune.js'
+import { renderMyPc, type MyPcContext } from './nightshift/mypc'
 import cinemaStageUrl from './assets/cinema-stage.jpg'
 import { version as packageVersion } from '../package.json'
 import { initLiquidGlass } from './liquid-glass'
@@ -122,6 +123,7 @@ import './picker/picker.css'
 import { createTrophiesPage } from './trophies/trophies'
 import { createSettingsSearch, SETTING_ROWS } from './settings-search'
 import './debug-tab.css'
+import './nightshift/nightshift.css'
 import { createDebugTab } from './debug-tab'
 
 type Config = Omit<BaseConfig, 'launch'> & { launch: LaunchOptions }
@@ -130,6 +132,7 @@ type VkImportReport = Omit<BaseImportReport, 'config'> & { config: Config }
 type TequilaImportReport = Omit<BaseTequilaImportReport, 'config'> & { config: Config }
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
+  { id: 'MyPC', label: 'My PC', icon: icons.spark },
   { id: 'Play', label: 'Play', icon: icons.play },
   { id: 'Mods', label: 'Mods', icon: icons.mods },
   { id: 'Setup', label: 'PC Setup', icon: icons.setup },
@@ -213,6 +216,8 @@ let savingCount = 0
 let saveFlashText = ''
 let saveFlashTimer: number | undefined
 let ready = false
+/** NightShift: whether the tab to open on was chosen for this start. */
+let startTabChosen = false
 let pathStates: Record<keyof Paths, PathCheckState> = {
   gameDir: { state: 'missing', detail: 'Checking…' },
   larpExe: { state: 'missing', detail: 'Checking…' },
@@ -1058,6 +1063,7 @@ const PREPARE_NATIVE_SHADERS_HINT = 'Convert the game\'s shaders and build nativ
 
 function getPageTitleHtml(): string {
   if (tab === 'Setup') return t('PC <b>Setup</b>')
+  if (tab === 'MyPC') return 'My <b>PC</b>'
   if (tab !== 'Play') return esc(tab)
   if (gameRuns()) return 'Playing'
   if (process?.active && process.kind === 'shaders') return t('Preparing <b>shaders</b>')
@@ -1067,6 +1073,8 @@ function getPageTitleHtml(): string {
 
 function getTopbarSubtitle(): string {
   switch (tab) {
+    case 'MyPC':
+      return 'The parts NightShift found, and a tuning made for them. Nothing changes until you press Apply.'
     case 'Play':
       return ready
         ? `NightShift v${boot?.appVersion ?? ''} · based on ${BASED_ON} · Quick settings save automatically and apply when the game starts.`
@@ -3897,6 +3905,30 @@ const trophiesPage = createTrophiesPage({
  * Main View Renderer
  * ============================================================================ */
 
+/** NightShift: what the My PC tab reads and how it saves, through the launcher's own two savers. */
+function myPcContext(): MyPcContext {
+  if (!hardware) void detectHardware().then(() => { if (tab === 'MyPC') renderPane() })
+  return {
+    hardware,
+    launch: config.launch,
+    settings: values,
+    busy: gameRuns() || !!process?.active,
+    applyLaunch: patch => {
+      Object.assign(config.launch, patch)
+      return saveConfig('NightShift tuning')
+    },
+    applySettings: async changes => {
+      for (const [key, value] of Object.entries(changes)) {
+        if (value === 'default') delete values[key]
+        else values[key] = value
+        pendingSettingWrites[key] = value
+      }
+      if (!(await flushSettingWrites('NightShift tuning'))) throw new Error('settings.ini could not be saved')
+    },
+    rerender: () => { if (tab === 'MyPC') renderPane() },
+  }
+}
+
 function renderPane(): void {
   const canvas = el('canvas')
   const pane = el('pane')
@@ -3906,6 +3938,9 @@ function renderPane(): void {
   pane.setAttribute('aria-labelledby', 'tab-' + tab)
 
   switch (tab) {
+    case 'MyPC':
+      renderMyPc(pane, myPcContext())
+      break
     case 'Play':
       pane.innerHTML = renderPlay()
       break
@@ -3993,6 +4028,11 @@ async function refreshReady(): Promise<void> {
   })
 
   ready = requiredKeys.every(k => pathStates[k].state === 'ok')
+  // NightShift: once per start, a PC that is set up opens on My PC; one that is not stays on the two setup steps.
+  if (!startTabChosen) {
+    startTabChosen = true
+    if (ready && tab === 'Play' && !gameRuns() && !process?.active) selectTab('MyPC')
+  }
   if (tab === 'Play' && (wasReady !== ready || !ready)) {
     renderPane()
   } else if (tab === 'Play') {
