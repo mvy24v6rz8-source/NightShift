@@ -2,3 +2,94 @@
 
 /** The Tequila release this NightShift is built on. Change it when an official release is merged in. */
 export const BASED_ON = 'Tequila v0.8.2'
+
+const GIB = 2 ** 30
+
+/** Resolutions the profile may set; each is a choice of the launcher's own resolution list. */
+const RESOLUTIONS = new Set(['1920x1080', '2560x1440', '3840x2160'])
+
+/** A readable name for every key the profile can set. */
+export const LABELS = {
+  console: 'Console profile',
+  resolution: 'Resolution',
+  frameCap: 'Total FPS cap',
+  subrenderWorkers: 'CPU workers',
+  cpuProfile: 'CPU profile',
+  upscaler: 'Upscaler',
+  upscaler_mode: 'Upscaling quality',
+  frame_generation: 'Frame generation',
+  frame_generator: 'Frame generator',
+  texture_streaming_quality: 'Texture streaming',
+  beer_rr: 'Max Ray Tracing',
+}
+
+/**
+ * The starting profile for the PC NightShift is built for: an NVIDIA card with 11 to 14 GB, 16 or more threads,
+ * no P+E cores. Anything else is not tuned, and keeps Tequila's own suggestions.
+ */
+export function tuneFor(hardware, mainDisplay) {
+  const no = why => ({ matched: false, why })
+  if (!hardware) return no('The hardware could not be read.')
+  const gb = (hardware.vramBytes ?? 0) / GIB
+  if (!hardware.gpu || !(gb > 0)) return no('The graphics card could not be read.')
+  if (!/nvidia/i.test(hardware.gpu)) return no('This profile is for an NVIDIA card; this PC keeps Tequila\'s own suggestions.')
+  if (gb < 11 || gb >= 14) return no('This profile is for a 12 GB card; this PC keeps Tequila\'s own suggestions.')
+  if (!(hardware.logicalCores >= 16)) return no('This profile is for a processor with 16 threads or more.')
+  if (hardware.cpu?.hybrid === true) return no('This profile is not for processors with P and E cores.')
+
+  const launch = { console: 'series-x' }
+  const reasons = { console: '12 GB is above the Series S threshold.' }
+  const size = mainDisplay ? `${mainDisplay.width}x${mainDisplay.height}` : null
+  if (size && RESOLUTIONS.has(size)) {
+    launch.resolution = size
+    reasons.resolution = 'The main screen\'s own resolution.'
+  }
+  if (mainDisplay) {
+    launch.frameCap = 'auto'
+    reasons.frameCap = `Sits just below the screen's ${mainDisplay.refreshHz || ''} Hz, which keeps variable refresh engaged.`.replace('  ', ' ')
+  }
+  launch.subrenderWorkers = 0
+  reasons.subrenderWorkers = `Auto picks the larger worker count for ${hardware.logicalCores} threads.`
+  launch.cpuProfile = 'auto'
+  reasons.cpuProfile = 'A single-chip processor needs no core pinning.'
+
+  const settings = {
+    upscaler: 'dlss',
+    upscaler_mode: 'quality',
+    frame_generation: '2x',
+    frame_generator: 'dlss',
+    texture_streaming_quality: 'medium',
+    beer_rr: 'off',
+  }
+  Object.assign(reasons, {
+    upscaler: 'DLSS is the upscaler made for this card.',
+    upscaler_mode: 'Keeps the picture sharp while saving graphics memory.',
+    frame_generation: 'Doubles the frames shown; 3× and 4× add more input lag.',
+    frame_generator: 'DLSS frame generation is the one made for this card.',
+    texture_streaming_quality: 'Tequila\'s guidance for cards under 14 GB.',
+    beer_rr: 'Max Ray Tracing wants more graphics memory headroom than 12 GB leaves.',
+  })
+  return { matched: true, launch, settings, reasons }
+}
+
+/** What applying `target` would change, in the profile's order; settings that already match are left out. */
+export function changesFor(target, currentLaunch, currentSettings) {
+  const changes = []
+  for (const [store, wanted, current] of [
+    ['launch', target.launch, currentLaunch ?? {}],
+    ['settings', target.settings, currentSettings ?? {}],
+  ]) {
+    for (const [key, to] of Object.entries(wanted)) {
+      const from = current[key] ?? null
+      if (from !== to) changes.push({ store, key, from, to, reason: target.reasons[key] })
+    }
+  }
+  return changes
+}
+
+/** The values from before a tuning, by store: what Undo writes back. */
+export function undoFrom(changes) {
+  const undo = { launch: {}, settings: {} }
+  for (const change of changes) undo[change.store][change.key] = change.from
+  return undo
+}
