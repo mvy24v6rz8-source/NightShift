@@ -35,6 +35,7 @@ interface Package {
 }
 interface Release { id: string, name: string, url: string, version: string, sha256: string }
 interface Library {
+  isolation?: string
   hosts: string[], packages: Package[], last: string, rollback: string[], presets: string[], active: string,
   safe: boolean, crashed: boolean, good: boolean, feed: string, key: string, serial: number, releases: Release[],
   missing: Record<string,string[]>, catalog: [string,string,string][], error: string
@@ -284,6 +285,7 @@ export function createModsPage(host: ModsHost): ModsPage {
     let head = lib.error ? note(lib.error,action('recover','','Recover')) : ''
     if (host.active?.()) head+=note('Close the game before changing files.')
     if (busy) head+=note(working || (installing ? 'Checking and installing files…' : 'Applying changes…'))
+    if(lib.isolation) head+=note('Isolation test · '+lib.isolation,action('page','Diagnostics','Continue test')+action('trial-stop','','Restore selection'))
     if (lib.crashed) head+=note('Last launch exited with an error. Review the log or try Safe mode.',action('page','Diagnostics','Review'))
     if (off) head+=note('Mod loading is off. Your selection is saved.',lib.safe?action('safe','','Leave safe mode'):lib.active==='Vanilla'?action('preset','Custom','Use Custom'):list?.allOff?'<button class="btn sm" data-action="mods-all-on">Enable mods</button>':'')
     if (confirm) {
@@ -335,7 +337,10 @@ export function createModsPage(host: ModsHost): ModsPage {
       body+=[...new Set([...Object.keys(desc),...lib.presets])].map(s=>line(s,lib.presets.includes(s)?'Saved selection':desc[s]||'',action('preset',s,lib.active===s?'Selected':'Apply',false,lib.active===s),lib.active===s?'Current':'','on')).join('')
       body+=`<h3>Save current selection</h3><div class="v-form"><input id="v-name" aria-label="Collection name" placeholder="Collection name" maxlength="60">${action('save','','Save collection',true)}</div>`
     } else if(section==='Diagnostics'){
-      body='<h3>Recovery</h3>'+line('Safe mode','Launch without loading mods until you turn this off.',action('safe','',lib.safe?'Turn off':'Turn on'),lib.safe?'On':'Off')
+      body='<h3>Guided mod isolation</h3>'+line(lib.isolation||'Test optional mod groups',
+       'One supported group is paused at a time. Repeat the same route without saving game progress, then close the game. If the issue disappears, note the group and restore to confirm. Unknown plugins and loaders stay enabled.',
+       lib.isolation?action('trial-next','','Next group')+action('trial-stop','','Restore selection'):action('trial-start','','Start test'))
+       +'<h3>Recovery</h3>'+line('Safe mode','Launch without loading mods until you turn this off.',action('safe','',lib.safe?'Turn off':'Turn on'),lib.safe?'On':'Off')
        +line('Last install',selected(lib.last)?.title||'No recent installation',action('last','','Disable last mod',false,!selected(lib.last)?.enabled))
        +line('Last clean exit','Restore the managed selection from a successful session.',action('good','','Restore',false,!lib.good))
        +line('Diagnostic report','Save locally in ModLibrary/diagnostics.json',action('report','','Export JSON'))
@@ -368,6 +373,7 @@ export function createModsPage(host: ModsHost): ModsPage {
     if(op==='page'){section=id;query='';confirm=undefined;redraw();document.getElementById('canvas')?.scrollTo(0,0);return true}
     if(op==='cancel'){confirm=undefined;redraw();return true}
     if(op==='install'||op==='remove'){confirm={op,id};redraw();document.querySelector<HTMLElement>('[data-work="cancel"]')?.focus();return true}
+    if(op==='trial-start'&&!window.confirm('Temporarily switch off one recognized optional group? The test stays active across restarts until you restore or finish.'))return true
     if(op==='confirm' && confirm)await manage(confirm.op,confirm.id)
     else if(op==='save')await manage(op,input('v-name'))
     else if(op==='feed')await manage(op,input('v-url'),input('v-key'))

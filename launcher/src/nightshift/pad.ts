@@ -1,15 +1,15 @@
-// Opt in per visit. Never read gamepad input during gameplay or activate Apply from the pad.
+import { toggleCouch, couchActive } from './couch'
 let timer = 0
-let navigating = false
+
 let sampling = false
 let peak = 0
-let previous: boolean[] = []
+
 export function padPanel() {
   return (
     '<div class="ns-pad"><p class="ns-note">Press a controller button while this window is focused. Release both sticks to check drift. Sampling records their largest movement for five seconds.</p>' +
     '<p id="ns-pad-data">Waiting for a standard gamepad…</p><p id="ns-pad-test"></p>' +
-    '<button class="btn sm" id="ns-sample">Measure idle sticks</button> <button class="btn sm" id="ns-couch">Controller navigation</button>' +
-    '<p class="ns-note">Use the D-pad to move through My PC buttons, Cross or A to select, Circle or B to stop. Use a mouse or keyboard for changes. Navigation stops during play or when leaving My PC.</p></div>'
+    '<button class="btn sm" id="ns-rumble">Test vibration</button> <button class="btn sm" id="ns-sample">Measure idle sticks</button> <button class="btn sm" id="ns-couch">Controller navigation</button>' +
+    '<p class="ns-note">Hold View + Menu for a second or press Alt+C to toggle Couch Mode. Bumpers switch tabs. D-pad moves focus and adjusts sliders. Cross or A activates the focused control. Circle or B returns to the tabs. Use the keyboard for text and native dialogs.</p></div>'
   )
 }
 export function padBind(host: HTMLElement, busy: () => boolean) {
@@ -17,20 +17,37 @@ export function padBind(host: HTMLElement, busy: () => boolean) {
   sampling = false
   const live = host.querySelector<HTMLElement>('#ns-pad-data')
   const info = host.querySelector<HTMLElement>('#ns-pad-test')
-  const panel = host.querySelector<HTMLElement>('.ns-mypc')!
   const toggle = host.querySelector<HTMLButtonElement>('#ns-couch')
   const sample = host.querySelector<HTMLButtonElement>('#ns-sample')
+  const rumble = host.querySelector<HTMLButtonElement>('#ns-rumble')
+  if (rumble && info)
+    rumble.onclick = async () => {
+      if (busy() || !document.hasFocus()) return
+      const pad = Array.from(navigator.getGamepads?.() ?? []).find(
+        (p) => p?.connected && p.mapping === 'standard',
+      )
+      try {
+        if (!pad?.vibrationActuator) throw Error()
+        const result = await pad.vibrationActuator.playEffect('dual-rumble', {
+          duration: 350,
+          weakMagnitude: 0.3,
+          strongMagnitude: 0.5,
+        })
+        info.textContent =
+          result === 'complete'
+            ? 'Test pulse sent. Confirm the vibration on the controller.'
+            : 'Test was interrupted.'
+      } catch {
+        info.textContent =
+          'The launcher could not send a standard vibration pulse. In-game DualSense features use a separate connection.'
+      }
+    }
   let until = 0
   let last = 0
-  function paint() {
-    panel.classList.toggle('ns-nav', navigating)
-    if (toggle) toggle.textContent = navigating ? 'Stop controller navigation' : 'Controller navigation'
+  if (toggle) {
+    toggle.textContent = couchActive() ? 'Leave Couch Mode' : 'Couch Mode'
+    toggle.onclick = toggleCouch
   }
-  if (toggle)
-    toggle.onclick = () => {
-      navigating = !navigating
-      paint()
-    }
   if (sample)
     sample.onclick = () => {
       until = performance.now() + 5000
@@ -38,20 +55,19 @@ export function padBind(host: HTMLElement, busy: () => boolean) {
       sampling = true
       peak = 0
     }
-  paint()
-  if (!live && !navigating) return
+  if (!live) return
   timer = window.setInterval(() => {
     if (
-      !panel.isConnected ||
+      !live.isConnected ||
       busy() ||
       !document.hasFocus() ||
       document.querySelector('[aria-modal="true"],dialog[open]')
     ) {
-      navigating = sampling = false
+      sampling = false
       if (live) live.textContent = 'Pause play and focus this window to test.'
       if (info) info.textContent = ''
-      paint()
-      if (!panel.isConnected) clearInterval(timer)
+
+      if (!live.isConnected) clearInterval(timer)
       return
     }
     const pad = Array.from(navigator.getGamepads?.() ?? []).find(
@@ -88,26 +104,5 @@ export function padBind(host: HTMLElement, busy: () => boolean) {
       sampling = now < until
       info.textContent = (sampling ? 'Measuring… ' : 'Peak idle axis movement · ') + pct(peak)
     }
-    const buttons = pad.buttons.map((b) => b.pressed)
-    const pressed = buttons.map((on, i) => on && previous[i] === false)
-    previous = buttons
-    if (!navigating) return
-    if (pressed[1]) {
-      navigating = false
-      paint()
-      return
-    }
-    const list = Array.from(panel.querySelectorAll<HTMLButtonElement>('button:enabled')).filter(
-      (b) => b.offsetWidth > 0,
-    )
-    const i = list.findIndex((b) => b === document.activeElement)
-    const delta = pressed[12] || pressed[14] ? -1 : pressed[13] || pressed[15] ? 1 : 0
-    if (delta && list.length) list[i < 0 ? 0 : (i + delta + list.length) % list.length].focus()
-    if (
-      pressed[0] &&
-      i >= 0 &&
-      /^(page:|preview:|undo:|run:|capture:|refresh$|cancel$)/.test(list[i].dataset.lab ?? '')
-    )
-      list[i].click()
   }, 65)
 }

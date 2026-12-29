@@ -1,6 +1,10 @@
 ﻿// Settings-only profiles. Never swap graphics DLLs, driver profiles, shader packs or pipelines.
 import { presets } from './lab.js'
 export const names = {
+  upscaler: 'Upscaler',
+  frameCap: 'Displayed FPS cap',
+  ray_reconstruction: 'Ray reconstruction',
+  reflex: 'NVIDIA Reflex',
   upscaler_mode: 'Upscaling quality',
   texture_streaming_quality: 'Texture streaming',
   dsTriggers: 'Adaptive triggers',
@@ -15,6 +19,36 @@ export const names = {
   hdr_peak_brightness: 'HDR peak (nits)',
 }
 export function profile(id) {
+  if (['test-dlss', 'test-fsr', 'test-xess'].includes(id)) {
+    return {
+      group: 'scale-test',
+      store: 'settings',
+      patch: {
+        upscaler: id.slice(5),
+        upscaler_mode: 'quality',
+        frame_generation: 'off',
+        ray_reconstruction: 'off',
+      },
+    }
+  }
+  if (['reflex-on', 'reflex-boost', 'reflex-off'].includes(id))
+    return { group: 'latency', store: 'settings', patch: { reflex: id.slice(7) } }
+  if (/^pace-(60|90|120|144|165|180|240|auto)$/.test(id))
+    return { group: 'pacing', store: 'launch', patch: { frameCap: id.slice(5) } }
+  if (['gentle', 'standard', 'firm'].includes(id)) {
+    const i = ['gentle', 'standard', 'firm'].indexOf(id)
+    return {
+      group: 'pad-feel',
+      store: 'launch',
+      patch: {
+        dsTriggers: true,
+        dsTriggerStrength: ['weak', 'medium', 'strong'][i],
+        dsHaptics: true,
+        dsHapticsGainDb: [-12, -6, 0][i],
+        dsLightbar: 'dynamic',
+      },
+    }
+  }
   if (Object.hasOwn(presets, id)) {
     const [, upscaler_mode, texture_streaming_quality] = presets[id]
     return { group: 'experience', store: 'settings', patch: { upscaler_mode, texture_streaming_quality } }

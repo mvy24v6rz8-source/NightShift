@@ -95,3 +95,17 @@
   .ns-panel .ns-part-value { max-width:100%; text-align:left; }
   .ns-tabs .btn { flex:1 1 auto; }
 }
+
+/* Couch mode preserves the current theme and gives focused controls a clear edge. */
+html.ns-couch :is(button,summary,select,input,textarea,[tabindex]):focus {
+  outline: 3px solid #fff !important;
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 5px var(--accent) !important;
+  scroll-margin: 16px;
+}
+html.ns-couch .ns-mypc .btn, html.ns-couch .v-list .btn {
+  min-height:44px;
+  font-size:16px;
+}
+html.ns-couch .top-tab[aria-selected=true] { border-bottom:3px solid var(--accent); }
+html.ns-couch .ns-panel .ns-note { font-size:16px; }

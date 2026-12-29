@@ -6,6 +6,7 @@ import { open, save } from '@tauri-apps/plugin-dialog'
 // NightShift: its own wordmark (docs/nightshift/art); Tequila's picture stays in the folder, unused.
 import tequilaLogoUrl from './assets/nightshift-logo.png'
 import { BASED_ON } from './nightshift/tune.js'
+import {installCouch} from './nightshift/couch'
 import { monitor, resetSession, openDualSense } from './nightshift/insights'
 import { knownDisplays, refreshDisplays, renderMyPc, type MyPcContext } from './nightshift/mypc'
 import { displayChecks } from './nightshift/displays.js'
@@ -5938,7 +5939,7 @@ function drawUpdateUi(): void {
       <div class="update-banner-head">
         <div class="update-banner-copy">
           <strong>NightShift v${esc(updateInfo.latestVersion)} is available</strong>
-          <small>Installed v${esc(updateInfo.currentVersion)}${esc(sizeText)} · Verified with SHA-256 from ${esc(updateInfo.source ?? 'GitHub')}</small>
+          <small>Installed v${esc(updateInfo.currentVersion)}${esc(sizeText)} · Requires signed SHA-256 checksums from ${esc(updateInfo.source ?? 'GitHub')}</small>
         </div>
         <div class="update-banner-actions">
           <button type="button" class="btn sm ghost" data-action="dismiss-update">Later</button>
@@ -6665,6 +6666,7 @@ async function askHardware(): Promise<void> {
 
 async function main(): Promise<void> {
   document.documentElement.dataset.gameRunning = 'false'
+  installCouch(()=>!boot||isBusyProcess()||outsideGame)
   watchDom()
   // The rings around what has the focus: only for who uses the Tab key (tequila-ui.css).
   document.addEventListener('keydown', event => {

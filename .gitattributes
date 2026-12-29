@@ -22,3 +22,6 @@
 /shaders/native-replace/*.srvs text eol=lf
 /shaders/native-replace/*.tsrvs text eol=lf
 /shaders/native-replace/*.tuavs text eol=lf
+
+/scripts/nightshift-release.pem text eol=lf
+/scripts/nightshift-release.der binary

@@ -1,5 +1,18 @@
 # NightShift changelog
 
+## 4.1.0 — Mod isolation, Couch Mode and signed updates
+
+All 486 bundled shader files, the engine build and pipeline inputs are unchanged. Close the game and use **Check for Updates**. Your current selection stays active until you explicitly start a test or apply a profile.
+
+- **Mods → Diagnostics** pauses one supported optional group at a time. Repeat the route, then restore the original selection or test another group. Trials persist across restarts. Unknown plugins and loaders are excluded from the test.
+- **My PC → Graphics** compares DLSS, FSR and XeSS using Quality with frame generation and ray reconstruction disabled. Review changes and undo them after comparing captures. Try displayed frame caps and NVIDIA Reflex where supported.
+- **My PC → Benchmarks** can fetch the public [community collection](https://github.com/mvy24v6rz8-source/NightShift/tree/main/community) on demand. Submit cards through reviewed pull requests. No automatic uploads.
+- **Couch Mode** works across launcher pages. Hold View and Menu together or press Alt+C. Use the bumpers for tabs, D-pad for controls and A or Cross to select. Keyboard input and native dialogs still need desktop controls.
+- **DualSense** adds three resistance and vibration profiles that retain speaker settings. Test a short standard gamepad vibration pulse when supported.
+- **Signed updates** use a project signature on the version and SHA-256 checksums. Starting with this launcher, installing future releases requires the signature. Older launchers still verify ZIP hashes. The signature covers the release manifest, not Windows Authenticode.
+
+This launcher release uses the existing renderer and game events. It adds no new shader implementation or in-game controller hooks. Capture rates reflect the local machine and are not performance guarantees.
+
 ## 4.0.0 — Session lab, mod diagnostics and recovery
 
 The engine build, all 486 shader files and pipeline inputs are unchanged. Close the game and choose **Check for Updates**. Keep your current folder. This launcher update does not enable presets, move mods or change controller settings.

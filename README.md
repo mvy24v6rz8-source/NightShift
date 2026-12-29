@@ -4,7 +4,14 @@
 
 [Download the latest release](https://github.com/mvy24v6rz8-source/NightShift/releases/latest) · [What changed](CHANGELOG.md) · [Report an issue](https://github.com/mvy24v6rz8-source/NightShift/issues) · [Credits](ATTRIBUTION.md)
 
-## New in 4.0
+## New in 4.1
+
+- **Mods → Diagnostics** offers reversible group isolation for supported scripts and plugins. Keep play sessions short and avoid saving while a mod is paused.
+- **My PC → Graphics** offers controlled upscaler comparisons, pacing presets and Reflex options. Review results in **Benchmarks**, alongside [opt-in community captures](https://github.com/mvy24v6rz8-source/NightShift/tree/main/community).
+- **Couch Mode** extends gamepad navigation across the launcher. Press Alt+C or hold the two center buttons (View and Menu, or Create and Options). Try a vibration pulse and resistance presets in **My PC → DualSense**.
+- **Release integrity** uses a versioned, signed checksum manifest. [Verification instructions](https://github.com/mvy24v6rz8-source/NightShift/blob/main/docs/nightshift/RELEASING.md) explain how to check a manual download.
+
+## Session lab
 
 Open **My PC → Session lab** to choose a preset, check the last session or investigate a hitch. Run the same 60-second route twice per preset, then open **Benchmarks** to compare the 1% lows. Use **Mod health** to check VISE separately. See the [measurement and recovery guide](https://github.com/mvy24v6rz8-source/NightShift/blob/main/docs/nightshift/SESSION-LAB.md).
 
@@ -32,7 +39,7 @@ NightShift has its own release schedule and updater. You don’t need a separate
 3. Select your own game folder. Use **Runtimes** to install the components your hardware needs, then check **PC Setup** for warnings.
 4. Select **Play**. The first launch may need time to compile shaders. The progress card shows how many pipelines are ready.
 
-**Upgrading to 4.0?** Close the game and select **Check for Updates** in your existing launcher. Keep your installation folder. Older updaters use the separate `tequila-win64.zip` compatibility download automatically. The new launcher migrates the bundled runtime and keeps your settings, mods, shaders and pipeline folders in place.
+**Upgrading to 4.1?** Close the game and select **Check for Updates** in your existing launcher. Keep your installation folder. Older updaters use the separate `tequila-win64.zip` compatibility download automatically. The new launcher migrates the bundled runtime and keeps your settings, mods, shaders and pipeline folders in place.
 
 **Use NightShift.exe for your shortcuts.** The launcher starts `NightShift-Runtime.exe`. The Native components ship as `NightShift-Native.exe` and `NightShift-Native.dll`. Native mode may create files with older names internally. Leave those files in place.
 

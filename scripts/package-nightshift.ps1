@@ -54,4 +54,5 @@ $checksums = foreach ($path in $primary, $legacy) {
     $hash = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
     "$hash  $(Split-Path $path -Leaf)"
 }
-Set-Content -LiteralPath (Join-Path $Dist 'SHA256SUMS.txt') -Value $checksums -Encoding ASCII
+$version = (Get-Content (Join-Path $PSScriptRoot '../launcher/package.json') -Raw | ConvertFrom-Json).version
+Set-Content -LiteralPath (Join-Path $Dist 'SHA256SUMS.txt') -Value (@("# NightShift v$version") + $checksums) -Encoding ASCII

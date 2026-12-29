@@ -8,6 +8,7 @@ use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap as Map, BTreeSet as Set};
 use std::io::{Read, Write};
 mod assets;
+mod isolation;
 type Files = Map<String, String>;
 #[derive(Default, Clone, Debug, Serialize, Deserialize, PartialEq)]
 struct Package {
@@ -21,6 +22,8 @@ struct Package {
 #[derive(Default, Clone, Serialize, Deserialize)]
 #[serde(default)]
 struct Library {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    trial: Option<isolation::Trial>,
     packages: Map<String, Package>,
     previous: Map<String, Package>,
     last: String,
@@ -45,6 +48,7 @@ pub(super) struct Release {
 }
 #[derive(Debug, Default, Serialize)]
 pub(super) struct Overview {
+    isolation: Option<String>,
     hosts: Vec<String>,
     packages: Vec<Package>,
     last: String,
@@ -865,6 +869,7 @@ pub(super) fn add(
     release: Option<&Release>,
 ) -> Result<install::Outcome> {
     ensure!(!sources.is_empty(), "Choose a package");
+    ensure!(read(root)?.trial.is_none(), "Finish the isolation test in Mods → Diagnostics first");
     let old = current(root)?;
     let mut new = old.clone();
     let mut out = install::Outcome::default();
@@ -983,6 +988,7 @@ fn describe(dir: &Path) -> Result<Overview> {
     let root = root_of(dir)?;
     let l = current(root)?;
     let mut v = Overview {
+        isolation: l.trial.as_ref().map(isolation::Trial::label),
         packages: l.packages.values().cloned().collect(),
         last: l.last.clone(),
         rollback: l.previous.keys().cloned().collect(),
@@ -1218,7 +1224,14 @@ pub(super) fn action(root: &Path, op: &str, id: &str, value: &str) -> Result<Vec
     let old = current(root)?;
     let mut next = old.clone();
     let mut notes = Vec::new();
+    ensure!(old.trial.is_none() || matches!(op, "report"|"recover"|"trial-next"|"trial-stop"),"Restore the trial selection in Mods → Diagnostics first");
     match op {
+        "trial-start" | "trial-next" | "trial-stop" => {
+            if op == "trial-start" {
+                ensure!(!larp_modman::is_all_off(&root.join("mods")) && !larp_modman::env_off(), "Enable mod loading first");
+            }
+            notes.push(isolation::advance(&mut next, op)?);
+        }
         "adopt" => {
             import_existing(root, &mut next, id)?;
             for p in next
@@ -1380,6 +1393,7 @@ pub(crate) fn session(root: &Path, success: bool) -> Result<()> {
     {
         return Ok(());
     }
+    if lib.trial.is_some() { return Ok(()); }
     lib.crashed = !success;
     if success {
         lib.good = Some(lib.packages.clone());

@@ -19,6 +19,7 @@ mod native;
 mod nightshift_displays;
 mod insights;
 mod checkpoint;
+mod community;
 mod pcinfo;
 mod pcsetup;
 #[cfg(windows)]
@@ -403,6 +404,7 @@ async fn install_update(
 const COMMUNITY_LINKS: &[(&str, &str)] = &[
     ("bmc", "https://buymeacoffee.com/recompdev"),
     ("kofi", "https://buymeacoffee.com/recompdev"),
+    ("benchmark-guide", "https://github.com/mvy24v6rz8-source/NightShift/tree/main/community"),
     ("fluxer", "https://fluxer.gg/bRXXJq3X"),
     ("larpcity-releases", "https://github.com/larpcity/larp/releases"),
     ("nvidia-driver", "https://www.nvidia.com/en-us/geforce/drivers/"),
@@ -1019,6 +1021,7 @@ fn main() {
             nightshift_displays::display_info,
             insights::pc_insights,
             checkpoint::index_checkpoint,
+            community::community_cards,
             insights::capture_frames,
             audio::audio_outputs,
             check_path,

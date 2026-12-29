@@ -54,6 +54,7 @@ interface Run extends Series {
   worst: { ms: number; label: string; cost: number; pso: number | null } | null
 }
 interface Capture extends Series {
+  trial?: { gpu: string; output: string; scaler: string; texture: string; cap: string; reflex: string }
   card?: Card | null
   one: number | null
   tenth: number | null
@@ -322,7 +323,58 @@ function graphics(c: MyPcContext, r: Scan) {
     ) +
     row('Ray Reconstruction', s?.rr ? 'Observed in session' : 'Unconfirmed') +
     row('HDR at runtime', s?.hdr == null ? 'Unknown' : s.hdr ? 'Active' : 'Off')
-  return card('HDR calibration', hdr) + card('Frame generation profiles', fg)
+  const gpu = c.hardware?.gpu ?? ''
+  const match = captures.filter(
+    (x) => validate(x.card) && matches([x.card!], machineFor(c)).length > 0 && x.seconds >= 50 && x.one,
+  )
+  const cap = [240, 180, 165, 144, 120, 90, 60].find(
+    (x) => match.length >= 2 && match.slice(0, 2).every((run) => Number(run.one) >= x),
+  )
+  const pacing = card(
+    'Frame pacing',
+    row('Current cap', launch(c).frameCap ?? 'Default') +
+      note(
+        cap
+          ? 'Both latest matching captures sustained at least ' +
+              cap +
+              ' displayed FPS at the 1% low. Test this cap only if the display supports it.'
+          : 'Record two 50-second or longer preset runs with matching output, GPU, upscaler and frame generation for a suggestion above 60 FPS.',
+      ) +
+      actions(
+        ...['auto', '60', '90', '120', '144', '165', '180', '240'].map((v) =>
+          button('preview:pace-' + v, v === 'auto' ? 'Auto' : v + ' FPS', v === String(cap)),
+        ),
+        undoButton('pace-auto'),
+      ),
+  )
+  const trials = card(
+    'Upscaler comparison',
+    note(
+      'Test one upscaler at Quality with frame generation and ray reconstruction off. Install the corresponding runtime first and compare the same route after restarting. Preview undo restores the original four choices.',
+    ) +
+      actions(
+        button('preview:test-dlss', 'DLSS', false, !/RTX/i.test(gpu)),
+        button('preview:test-fsr', 'FSR'),
+        button('preview:test-xess', 'XeSS'),
+        undoButton('test-fsr'),
+      ) +
+      actions(button('page:Performance', 'Record a run'), button('page:Benchmarks', 'Compare results')),
+  )
+  const latency = /NVIDIA|RTX|GTX/i.test(gpu)
+    ? card(
+        'NVIDIA Reflex',
+        note(
+          'Compare input response with Boost. It can increase power consumption. Reflex stays on for DLSS frame generation.',
+        ) +
+          actions(
+            button('preview:reflex-on', 'On'),
+            button('preview:reflex-boost', 'Boost'),
+            button('preview:reflex-off', 'Off', false, c.settings.frame_generation !== 'off'),
+            undoButton('reflex-on'),
+          ),
+      )
+    : ''
+  return trials + pacing + latency + card('HDR calibration', hdr) + card('Frame generation profiles', fg)
 }
 function dual(c: MyPcContext, r: Scan) {
   const d = r.controller,
@@ -353,6 +405,15 @@ function dual(c: MyPcContext, r: Scan) {
         button('preview:all', 'PS5 feel · All pad audio'),
         button('preview:off', 'PS5 feel · Silent speaker'),
         undoButton('police'),
+      ) +
+      note(
+        'These resistance presets adjust triggers and vibration with dynamic game lighting. Your speaker route and audio volume stay as configured.',
+      ) +
+      actions(
+        button('preview:gentle', 'Gentle'),
+        button('preview:standard', 'Medium'),
+        button('preview:firm', 'Firm'),
+        undoButton('gentle'),
       ) +
       note(
         'Police radio routes game dispatch audio when available. All pad audio also includes calls and menu cues. Unplug headphones from the controller. Use Controls for individual gain, light bar and resistance adjustments.',
@@ -465,6 +526,8 @@ type Health = {
   inventory?: { at: number; count: number; active: number; missing: number | null; safe: boolean | null }
 }
 const shareKey = 'nightshift.cards.v1'
+let online: Card[] | undefined
+let fetching = false
 let shared = read<Card[]>(shareKey, [])
 shared = Array.isArray(shared) ? shared.filter((x) => validate(x)).slice(0, 200) : []
 const machineFor = (c: MyPcContext) => hardware(c.hardware?.gpu, launch(c).resolution, c.settings)
@@ -672,9 +735,44 @@ function table(rows: Card[]) {
         'No matches. Use an explicit output resolution and a recognized GPU, then record a preset in Performance.',
       )
 }
+function comparisonRuns(c: MyPcContext) {
+  const machine = machineFor(c)
+  const records = captures.filter(
+    (x) => x.trial && x.trial.gpu === machine.gpu && x.trial.output === machine.output && x.seconds >= 50,
+  )
+  if (!records.length)
+    return note(
+      'Apply a Graphics comparison profile, restart the game, then record each upscaler for 60 seconds.',
+    )
+  return (
+    records
+      .map((x) =>
+        row(
+          x.trial!.scaler.toUpperCase() + ' · ' + when(x.at),
+          f(x.fps) +
+            ' FPS · ' +
+            f(x.one) +
+            ' low · ' +
+            x.stutters +
+            ' stalls · ' +
+            x.trial!.texture +
+            ' textures · cap ' +
+            x.trial!.cap +
+            ' · Reflex ' +
+            x.trial!.reflex,
+        ),
+      )
+      .join('') +
+    note(
+      'Configured quality mode with frame generation and ray reconstruction off. Verify the active upscaler in the game. Keep resolution, route, cap and texture settings fixed across runs.',
+    )
+  )
+}
 function bench(c: MyPcContext) {
   const m = machineFor(c)
   const current = captures[index]?.card
+  const publicRows = matches(online ?? [], m)
+  const suggested = ranking(publicRows).find((row) => row.n >= 3)
   const peers = matches(shared, m)
   const best = ranking(peers).find((x) => x.n >= 3)
   return (
@@ -691,6 +789,28 @@ function bench(c: MyPcContext) {
         ) +
         table(matches(ownCards(), m)) +
         actions(button('page:Performance', 'Select or record a run')),
+    ) +
+    card('Upscaler runs on this PC', comparisonRuns(c)) +
+    card(
+      'Public benchmarks',
+      note(
+        'Fetch the reviewed collection from GitHub. GitHub receives a normal web request. No settings, logs or results are sent. Reports are contributed by players and kept separate from personal tuning.',
+      ) +
+        actions(
+          button('fetch-cards', fetching ? 'Fetching…' : 'Fetch results', true, fetching),
+          button('contribute', 'Submission guide'),
+        ) +
+        (online
+          ? note(
+              publicRows.length +
+                ' matching runs out of ' +
+                online.length +
+                ' published. Matching uses the four fields above.',
+            ) + (publicRows.length ? table(publicRows) : '')
+          : '') +
+        (suggested
+          ? actions(button('preview:' + suggested.id, 'Review ' + suggested.name + ' settings'))
+          : ''),
     ) +
     card(
       'Share a capture',
@@ -816,9 +936,23 @@ async function record(context: Provider, prompt: boolean) {
   try {
     const settings = { ...context().settings }
     const machine = machineFor(context())
+    const trial =
+      machine.frames === 'off' &&
+      settings.upscaler_mode === 'quality' &&
+      settings.ray_reconstruction === 'off' &&
+      ['dlss', 'fsr', 'xess'].includes(machine.scaler)
+        ? {
+            gpu: machine.gpu,
+            output: machine.output,
+            scaler: machine.scaler,
+            texture: settings.texture_streaming_quality ?? 'default',
+            cap: String(launch(context()).frameCap ?? 'auto'),
+            reflex: settings.reflex ?? 'default',
+          }
+        : undefined
     const sample = await invoke<Capture>('capture_frames', { prompt })
     const card = makeCard(machine, settings, sample)
-    captures = [{ ...sample, fg, card }, ...captures].slice(0, 12)
+    captures = [{ ...sample, fg, card, trial }, ...captures].slice(0, 12)
     index = 0
     feedback = 'Capture completed.'
     try {
@@ -879,6 +1013,29 @@ export function renderInsights(host: HTMLElement, context: Provider, overview: s
           reviewing = undefined
           document.getElementById('canvas')?.scrollTo(0, 0)
           if (page !== 'Overview' && (!r || page === 'DualSense')) refresh(context)
+        }
+        if (act === 'contribute') {
+          void invoke('open_link', { name: 'benchmark-guide' }).catch(() => {
+            feedback = 'Open the community folder in the NightShift repository.'
+            context().rerender()
+          })
+        }
+        if (act === 'fetch-cards' && !fetching) {
+          fetching = true
+          context().rerender()
+          void invoke<unknown[]>('community_cards')
+            .then((data) => {
+              if (!Array.isArray(data) || data.length > 2000 || data.some((x) => !validate(x))) throw Error()
+              online = data as Card[]
+            })
+            .catch(() => {
+              feedback = 'Community results unavailable or invalid. Local captures are still available.'
+            })
+            .finally(() => {
+              fetching = false
+              context().rerender()
+            })
+          return
         }
         if (act === 'import' || act === 'clear-shared') {
           try {

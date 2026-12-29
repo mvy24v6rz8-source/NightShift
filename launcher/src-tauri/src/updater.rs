@@ -542,6 +542,31 @@ fn emit_progress(app: &AppHandle, stage: &str, message: impl Into<String>, bytes
     );
 }
 
+fn verify_release_manifest(bytes: &[u8], signature: &[u8], version: &str) -> Result<()> {
+    let key = ring::signature::UnparsedPublicKey::new(
+        &ring::signature::RSA_PSS_2048_8192_SHA256,
+        include_bytes!("../../../scripts/nightshift-release.der").as_slice(),
+    );
+    key.verify(bytes, signature).map_err(|_| anyhow!("Invalid NightShift release signature"))?;
+    let text = std::str::from_utf8(bytes)?;
+    ensure!(text.lines().next() == Some(format!("# NightShift v{version}").as_str()), "Signed release version mismatch");
+    Ok(())
+}
+
+fn fetch_verified_manifest(client: &Client, url: &str, version: &str) -> Result<String> {
+    let read = |target: &str, limit: u64| -> Result<Vec<u8>> {
+        ensure!(allowed_update_url(target), "Unexpected release host");
+        let mut data = Vec::new();
+        client.get(target).send()?.error_for_status()?.take(limit+1).read_to_end(&mut data)?;
+        ensure!(data.len() as u64 <= limit, "Release metadata too large");
+        Ok(data)
+    };
+    let sums = read(url, 65536)?;
+    let sig = read(&format!("{url}.sig"), 1024).context("Missing NightShift release signature")?;
+    verify_release_manifest(&sums, &sig, version)?;
+    Ok(String::from_utf8(sums)?)
+}
+
 fn download_verified_zip(
     app: &AppHandle,
     client: &Client,
@@ -573,16 +598,7 @@ fn download_verified_zip(
         0,
         info.asset_size,
     );
-    let sums_resp = client
-        .get(checksums_url)
-        .send()
-        .context("Downloading SHA256SUMS.txt")?;
-    ensure!(
-        sums_resp.status().is_success(),
-        "SHA256SUMS.txt download returned HTTP {}",
-        sums_resp.status()
-    );
-    let sums_text = sums_resp.text().context("Reading SHA256SUMS.txt")?;
+    let sums_text = fetch_verified_manifest(client, checksums_url, &info.latest_version)?;
     let expected_hash = parse_checksum(&sums_text, ASSET_NAME)
         .with_context(|| format!("SHA256SUMS.txt did not contain a SHA-256 entry for {ASSET_NAME}"))?;
 
@@ -1182,6 +1198,28 @@ mod tests {
         assets.insert(0, old);
         let info = release_info(MAIN, serde_json::from_value(data).unwrap(), "2.1.2");
         assert!(info.update_available && info.asset_url.unwrap().ends_with("/NightShift-win64.zip"));
+    }
+
+    #[test]
+    #[ignore = "needs the signed package"]
+    fn signed_archive_and_tamper_checks() {
+        let dir = PathBuf::from(std::env::var_os("NIGHTSHIFT_RELEASE_DIR").unwrap());
+        let mut sums = fs::read(dir.join(CHECKSUMS_NAME)).unwrap();
+        let sig = fs::read(dir.join("SHA256SUMS.txt.sig")).unwrap();
+        verify_release_manifest(&sums, &sig, CURRENT_VERSION).unwrap();
+        assert!(verify_release_manifest(&sums, &sig, "0.0.0").is_err());
+        assert!(verify_release_manifest(&sums, &[], CURRENT_VERSION).is_err());
+        sums[0] ^= 1;
+        assert!(verify_release_manifest(&sums, &sig, CURRENT_VERSION).is_err());
+    }
+
+    #[test]
+    #[ignore = "needs the published signed release"]
+    fn live_signed_manifest() {
+        let info = check().unwrap();
+        let client = http_client(Duration::from_secs(25)).unwrap();
+        let text = fetch_verified_manifest(&client, &info.checksums_url.unwrap(), &info.latest_version).unwrap();
+        assert!(parse_checksum(&text, ASSET_NAME).is_some());
     }
 
     #[test]

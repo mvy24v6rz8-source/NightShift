@@ -555,7 +555,7 @@ jobs:
           Write-Host $log
           if ($LASTEXITCODE -ne 0 -or $log -notmatch 'test result: ok\. 2 passed; 0 failed;') { throw 'Updater package tests failed or skipped' }
 
-      - name: Publish GitHub Release
+      - name: Stage GitHub draft for Windows project signing
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -589,6 +589,6 @@ jobs:
           # A tag that is there already is somebody's release: it is never replaced.
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) { throw "There is a release $tag already. Choose the next version." }
-          $kind = if ($tag.Contains('-')) { '--prerelease' } else { '--latest' }
+          $kind = '--draft'
           gh release create $tag $zip $legacy $sums --target $env:COMMIT_SHA --title $tag --notes-file $notesFile $kind
           if ($LASTEXITCODE -ne 0) { throw "gh release create failed with exit code $LASTEXITCODE." }
