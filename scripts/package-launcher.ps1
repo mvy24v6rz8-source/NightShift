@@ -31,13 +31,15 @@ $files = @{
 $overlays = @{
     'tequila.exe' = @{
         Offset = 41769032
+        Footer = 41768820
         Before = 'DF01D3CC80B9FB32707651373A2B57311229DB64242CD3A69C7D646F1FB82A01'
-        After = '68DC1CFF428DC829234E9A41B254062BF97D4208523D204FBA0AEC18A28D5956'
+        After = 'DF27A95BFC980D96CE11538BB3AA2FDF7AFAEB5041377691B923F76353AC5CC4'
     }
     'native/tequila_native.dll' = @{
         Offset = 16632104
+        Footer = 16631943
         Before = 'AD46E8E75956A23070D4A0E44E8F0AA0780578DF4C642A8FA2FF728D73438241'
-        After = 'C2B4CFAB5470F049C512873FE89EA67797C4FF3DB7B22AEA9E2514CEA6B8C951'
+        After = '05A1EC2BCF08D57CCC6E57384122F2A2EADB608F89E407C334F3940EED5B65C1'
     }
 }
 $logo = [IO.File]::ReadAllBytes((Resolve-Path 'docs/nightshift/art/overlay.rgba.zlib'))
@@ -51,6 +53,14 @@ function Set-NightShiftOverlay($entry, $spec) {
         }
         $stream.Position = $spec.Offset
         $stream.Write($logo, 0, $logo.Length)
+        $footer = [Text.Encoding]::ASCII.GetBytes('NightShift HUD')
+        $stream.Position = $spec.Footer
+        $stream.Write($footer, 0, $footer.Length)
+        if ($entry.FullName -eq 'tequila.exe') {
+            $help = [Text.Encoding]::ASCII.GetBytes('NightShift - High-throughput')
+            $stream.Position = 40918603
+            $stream.Write($help, 0, $help.Length)
+        }
     } finally { $stream.Dispose() }
 }
 $out = [IO.Compression.ZipFile]::Open((Resolve-Path $zip), 'Update')
@@ -78,5 +88,4 @@ try {
     }
     Write-Host "Verified all $($after.Entries.Count) entries against the runtime and launcher."
 } finally { $before.Dispose(); $after.Dispose() }
-$sha = (Get-FileHash $zip).Hash.ToLowerInvariant()
-Set-Content (Join-Path $Dist 'SHA256SUMS.txt') "$sha  tequila-win64.zip" -Encoding ASCII
+& (Join-Path $PSScriptRoot "package-nightshift.ps1") -Dist $Dist

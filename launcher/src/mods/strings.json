@@ -24,7 +24,7 @@
   "envOffTitle": "LARP_NO_MODS=1 is set.",
   "envOffText": "No mod loads until you remove that environment variable and restart the launcher.",
   "readOnlyTitle": "Read only.",
-  "readOnlyText": "tequila.exe is inside the game folder, where NightShift never writes. Move tequila.exe out of it to manage mods here.",
+  "readOnlyText": "NightShift-Runtime.exe is inside the game folder, where NightShift never writes. Move NightShift-Runtime.exe out of it to manage mods here.",
 
   "conflictOne": "{0} is already installed.",
   "conflictMany": "These files are already installed: {0}.",

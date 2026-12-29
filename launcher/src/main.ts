@@ -1082,7 +1082,7 @@ function getTopbarSubtitle(): string {
     case 'Play':
       return ready
         ? `NightShift v${boot?.appVersion ?? ''} · Quick settings save automatically and apply when the game starts.`
-        : 'Two steps: point NightShift at the game and at tequila.exe. Everything else is set up for you.'
+        : 'Two steps: point NightShift at the game and at NightShift-Runtime.exe. Everything else is set up for you.'
     case 'Setup':
       return 'Checks your PC for the usual causes of crashes and low FPS, and fixes them in one click.'
     case 'Settings':
@@ -1604,7 +1604,7 @@ function renderFirstRunSetup(): string {
         <li class="setup-step ${step2Done ? 'done' : step1Done ? 'now' : ''}">
           <span class="step-num">${step2Done ? icons.check : '2'}</span>
           <div class="step-copy">
-            <strong>Locate tequila.exe</strong>
+            <strong>Locate NightShift-Runtime.exe</strong>
             <small class="${pathStates.larpExe.state === 'error' ? 'bad' : ''}">${esc(
               step2Done ? config.paths.larpExe : pathStates.larpExe.state === 'error' ? pathStates.larpExe.detail : 'Found automatically when placed beside the launcher',
             )}</small>
@@ -3122,7 +3122,7 @@ function settingsTabHtml(id: SettingsTab, filter = ''): string {
               <div class="setting-label-row">
                 <span class="setting-label">NVIDIA Driver Shader Profile</span>
               </div>
-              <p class="setting-desc">Applies NVIDIA driver profile tweaks via <code>tequila nvprofile</code> (may ask for admin rights).</p>
+              <p class="setting-desc">Applies NVIDIA driver profile tweaks via <code>NightShift-Runtime.exe nvprofile</code> (may ask for admin rights).</p>
             </div>
             <div class="setting-control-cell">
               <button type="button" class="btn sm" data-process="profile">${icons.spark}<span>Apply NV Profile</span></button>
@@ -3144,7 +3144,7 @@ function settingsTabHtml(id: SettingsTab, filter = ''): string {
               <div class="setting-label-row">
                 <span class="setting-label">Migrate from VK</span>
               </div>
-              <p class="setting-desc">Copy saves, <code>settings.ini</code>, <code>bindings.ini</code>, and game paths/options from an existing VK profile (copy-only, automatic backup, keeps <code>tequila.exe</code> &amp; launcher theme).</p>
+              <p class="setting-desc">Copy saves, <code>settings.ini</code>, <code>bindings.ini</code>, and game paths/options from an existing VK profile (copy-only, automatic backup, keeps <code>NightShift-Runtime.exe</code> &amp; launcher theme).</p>
             </div>
             <div class="setting-control-cell">
               <button type="button" class="btn sm primary" data-action="open-vk-migrate">${icons.download}<span>Import from VK</span></button>
@@ -3442,7 +3442,7 @@ function renderRuntimes(): string {
             </article>`
         })
         .join('')
-    : `<div class="empty-state">${runtimeLoading ? 'Verifying local runtime SHA-256 digests…' : 'Configure tequila.exe first to inspect runtimes.'}</div>`
+    : `<div class="empty-state">${runtimeLoading ? 'Verifying local runtime SHA-256 digests…' : 'Configure NightShift-Runtime.exe first to inspect runtimes.'}</div>`
 
   return `
     <div class="runtimes-stack">
@@ -3456,7 +3456,7 @@ function renderRuntimes(): string {
             </span>
           </div>
           <div class="runtimes-dir">
-            <span class="runtimes-dir-text" title="${esc(root || 'Not configured')}">${esc(root || 'Configure tequila.exe to set runtime directory')}</span>
+            <span class="runtimes-dir-text" title="${esc(root || 'Not configured')}">${esc(root || 'Configure NightShift-Runtime.exe to set runtime directory')}</span>
             ${root ? `<button type="button" class="btn sm icon-only ghost" data-action="copy-runtime-dir" title="Copy runtime folder path" aria-label="Copy runtime folder path">${icons.copy}</button>` : ''}
           </div>
         </div>
@@ -4582,7 +4582,7 @@ async function exportSettings(): Promise<void> {
   const date = new Date().toISOString().slice(0, 10)
   const path = await save({
     title: 'Export settings',
-    defaultPath: `tequila-settings-${date}.json`,
+    defaultPath: `nightshift-settings-${date}.json`,
     filters: [{ name: 'NightShift settings', extensions: ['json'] }],
   })
   if (!path) return
@@ -5115,7 +5115,7 @@ function renderTequilaMigration(): string {
   const bodyHtml = !p
     ? `<div class="empty-state">Looking for a previous TEQUILA profile…</div>`
     : p.sameDataDir && p.sameInstallDir && !shadersAvail
-      ? `<div class="empty-state">The selected folder is already this TEQUILA installation. Pick your older TEQUILA folder instead.</div>`
+      ? `<div class="empty-state">The selected folder is already this NightShift installation. Pick your older TEQUILA folder instead.</div>`
       : !p.found
         ? `<div class="empty-state">No previous TEQUILA data found at <code>${esc(p.sourceDir || 'default profile')}</code>. Use <strong>Pick TEQUILA folder</strong> to select your older TEQUILA folder manually.</div>`
         : `
@@ -5239,7 +5239,7 @@ function renderVkMigration(): string {
   const launchMeta = !p
     ? 'Scanning…'
     : configAvail
-      ? `${p.detectedOptionsSummary || 'launcher-config.json detected'} · keeps tequila.exe & launcher theme`
+      ? `${p.detectedOptionsSummary || 'launcher-config.json detected'} · keeps NightShift-Runtime.exe & launcher theme`
       : 'No launcher-config.json detected'
 
   const statusPill = !p

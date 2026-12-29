@@ -32,8 +32,8 @@ export function tuneFor(hardware, mainDisplay) {
   if (!hardware) return no('The hardware could not be read.')
   const gb = (hardware.vramBytes ?? 0) / GIB
   if (!hardware.gpu || !(gb > 0)) return no('The graphics card could not be read.')
-  if (!/nvidia/i.test(hardware.gpu)) return no('This profile is for an NVIDIA card; this PC keeps Tequila\'s own suggestions.')
-  if (gb < 11 || gb >= 14) return no('This profile is for a 12 GB card; this PC keeps Tequila\'s own suggestions.')
+  if (!/nvidia/i.test(hardware.gpu)) return no('This profile is for an NVIDIA card. Your current settings are unchanged.')
+  if (gb < 11 || gb >= 14) return no('This profile is for a 12 GB card. Your current settings are unchanged.')
   if (!(hardware.logicalCores >= 16)) return no('This profile is for a processor with 16 threads or more.')
   if (hardware.cpu?.hybrid === true) return no('This profile is not for processors with P and E cores.')
 
@@ -56,7 +56,7 @@ export function tuneFor(hardware, mainDisplay) {
   launch.rt = 'hardware'
   reasons.rt = 'An RTX card traces rays in hardware.'
   launch.keptMipsMb = null
-  reasons.keptMipsMb = 'Tequila\'s guidance for 8 to 12 GB cards.'
+  reasons.keptMipsMb = 'Recommended for 8 to 12 GB cards.'
 
   const settings = {
     upscaler: 'dlss',
@@ -71,7 +71,7 @@ export function tuneFor(hardware, mainDisplay) {
     upscaler_mode: 'Keeps the picture sharp while saving graphics memory.',
     frame_generation: '2× limits added latency. Existing 3× and 4× settings are kept.',
     frame_generator: 'This GPU supports DLSS frame generation.',
-    texture_streaming_quality: 'Tequila\'s guidance for cards under 14 GB.',
+    texture_streaming_quality: 'Recommended for cards under 14 GB.',
     beer_rr: 'Off leaves more video memory for textures on 12 GB cards.',
   })
   // (Values the owner may have chosen instead; they count as tuned.)

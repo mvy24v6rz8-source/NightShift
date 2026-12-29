@@ -946,6 +946,7 @@ fn main() {
             updater::recover_installation()?;
             updater::cleanup_old_launcher();
             updater::adopt_new_name();
+            updater::adopt_runtime_names()?;
             let user_data = Path::new("F:/UserData");
             let portable = std::env::current_exe()
                 .ok()

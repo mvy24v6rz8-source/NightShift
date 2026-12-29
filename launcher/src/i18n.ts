@@ -33,7 +33,15 @@ type Messages = Readonly<Record<string, string>>
 
 const merge = async (base: Promise<{ default: Messages }>, extra: Promise<{ default: Messages }>): Promise<Messages> => {
   const [a, b] = await Promise.all([base, extra])
-  return { ...a.default, ...b.default }
+  const messages: Record<string, string> = { ...a.default, ...b.default }
+  // Support both legacy engine messages and new launcher wording.
+  const brand = (s: string) => s.replace(/\b(?:TEQUILA|Tequila)\b(?!\.\w)/g, "NightShift")
+  for (const [key, value] of Object.entries(messages)) {
+    if (/previous|import from|from tequila|credit|license|upstream|based on|https?:/i.test(key)) continue
+    messages[key] = brand(value)
+    messages[brand(key)] ??= messages[key]
+  }
+  return messages
 }
 
 // Load only the language the player needs.

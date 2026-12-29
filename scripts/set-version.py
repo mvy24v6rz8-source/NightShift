@@ -37,3 +37,15 @@ original = target.read_bytes()
 if original != logo and hashlib.sha256(original).hexdigest() != "a740e7adf7b85fc16e6a9783849bb56eaefa75f7d07230bd9715e833a3d1423a":
     sys.exit("Unrecognized overlay source")
 target.write_bytes(logo)
+
+# Stage the same visible labels in the disposable full-build checkout.
+for path, before, after in (
+    ("crates/larp-gpu/src/overlay/tequila_ui.rs",
+     'TEQUILA v{} · {theme_name}", env!("CARGO_PKG_VERSION")', 'NightShift HUD · {theme_name}"'),
+    ("apps/larp/src/main.rs", "Tequila — High-performance Windows", "NightShift - High-throughput Windows"),
+):
+    source = pathlib.Path(path)
+    data = source.read_bytes()
+    if data.count(before.encode()) != 1:
+        sys.exit(f"Unrecognized label in {path}")
+    source.write_bytes(data.replace(before.encode(), after.encode()))

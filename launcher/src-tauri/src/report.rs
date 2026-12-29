@@ -198,7 +198,7 @@ fn modules(config: &Config) -> (Vec<Module>, Vec<Module>) {
     let native = root.join(native::FOLDER);
     let is_mod = |name: &str| name.to_ascii_lowercase().ends_with(".asi");
     let mut proxies = Vec::new();
-    for (folder, place) in [(root, "beside tequila.exe"), (native.as_path(), "native")] {
+    for (folder, place) in [(root, "beside NightShift-Runtime.exe"), (native.as_path(), "native")] {
         mods.extend(pcinfo::files(folder, is_mod).iter().filter_map(|path| pcinfo::module(path, place, true)));
         proxies.extend(pcinfo::files(folder, pcinfo::is_proxy).iter().filter_map(|path| pcinfo::module(path, place, true)));
         for (inner, ends) in [("plugins", [".dll", ".asi"]), ("scripts", [".dll", ".lua"])] {
@@ -527,23 +527,23 @@ mod tests {
         config.paths.data_dir = data.clone();
         config.paths.cache_dir = base.join("cache");
         config.paths.game_dir = base.join("game");
-        config.paths.larp_exe = base.join("bin").join("tequila.exe");
+        config.paths.larp_exe = base.join("bin").join("NightShift-Runtime.exe");
         config.launch.mfg_unlocker = PathBuf::from(r"C:\Users\Jane Doe\Desktop\MFGUnlocker.dll");
         fs::write(base.join("launcher-config.json"), serde_json::to_string(&config).unwrap()).unwrap();
-        fs::write(base.join("bin").join("tequila.exe"), "MZ").unwrap();
+        fs::write(base.join("bin").join("NightShift-Runtime.exe"), "MZ").unwrap();
         fs::write(base.join("bin").join("xinput1_4.dll"), "MZ proxy").unwrap();
         fs::write(base.join("bin").join("mods").join("Jane Doe.asi"), "MZ mod").unwrap();
         fs::write(base.join("game").join("bindings.ini"), "; made by jane doe\n[keys]\nforward = W\n").unwrap();
         fs::write(title.join("settings.ini"), "[picture]\nray_tracing = off\nscreenshot_folder = C:\\Users\\Jane Doe\\Shots\n").unwrap();
         fs::write(title.join("saves").join("SGTA50000"), "THE-SAVE").unwrap();
         fs::write(title.join("temp").join("a.dmp"), "THE-DUMP").unwrap();
-        fs::write(title.join("crashes.log"), format!("unix time {}, process 7\nlarp: unhandled exception 0x80000003 at tequila.exe+0x56abfa5\n  in C:\\Users\\Jane Doe\\x.dll\n", sessions::time_in(&format!("{DAY}30:05Z")).unwrap())).unwrap();
+        fs::write(title.join("crashes.log"), format!("unix time {}, process 7\nlarp: unhandled exception 0x80000003 at NightShift-Runtime.exe+0x56abfa5\n  in C:\\Users\\Jane Doe\\x.dll\n", sessions::time_in(&format!("{DAY}30:05Z")).unwrap())).unwrap();
         fs::write(data.join("stalls.log"), "stall: C:/Users/jane doe/x\n").unwrap();
         fs::write(
             base.join("logs").join("launcher.log"),
             format!(
-                "[launcher] Play \u{2022} C:\\Users\\Jane Doe\\Games\\tequila.exe\n[stdout] {DAY}00:00.1Z  INFO tequila_pc::start: this version: aaaaaaaaaaaa-20261226000000\n[stdout] on JANES-RIG as JANE DOE, jane@doe.org, token=hunter2, pad \\\\?\\hid#vid_054c&pid_0ce6&mi_03#9&7cc23df&0&0000#{{x}}\n[stdout] {DAY}05:00.1Z  INFO x: end\n[launcher] Play finished\n\
-                 [launcher] Play \u{2022} C:\\Users\\Jane Doe\\Games\\tequila.exe\n[launcher] Launcher 0.7.1 (b) {DAY}29:00Z\n[stdout] {DAY}30:00.1Z  INFO tequila_pc::start: this version: bbbbbbbbbbbb-20261226000000\n[launcher] Ended {DAY}30:06Z with 0x80000003\n[launcher] Game Assertion / Breakpoint (0x80000003): Check\n"
+                "[launcher] Play \u{2022} C:\\Users\\Jane Doe\\Games\\NightShift-Runtime.exe\n[stdout] {DAY}00:00.1Z  INFO tequila_pc::start: this version: aaaaaaaaaaaa-20261226000000\n[stdout] on JANES-RIG as JANE DOE, jane@doe.org, token=hunter2, pad \\\\?\\hid#vid_054c&pid_0ce6&mi_03#9&7cc23df&0&0000#{{x}}\n[stdout] {DAY}05:00.1Z  INFO x: end\n[launcher] Play finished\n\
+                 [launcher] Play \u{2022} C:\\Users\\Jane Doe\\Games\\NightShift-Runtime.exe\n[launcher] Launcher 0.7.1 (b) {DAY}29:00Z\n[stdout] {DAY}30:00.1Z  INFO tequila_pc::start: this version: bbbbbbbbbbbb-20261226000000\n[launcher] Ended {DAY}30:06Z with 0x80000003\n[launcher] Game Assertion / Breakpoint (0x80000003): Check\n"
             ),
         )
         .unwrap();
@@ -614,7 +614,7 @@ mod tests {
         assert_eq!(told("started")[1], "2026-12-26T18:29:00Z");
         assert!(about["sessions"][1].get("screenshots").is_none());
         assert_eq!(about["mods"][0]["name"], "<USER>.asi");
-        assert_eq!((&about["proxies"][0]["name"], &about["proxies"][0]["where"]), (&json!("xinput1_4.dll"), &json!("beside tequila.exe")));
+        assert_eq!((&about["proxies"][0]["name"], &about["proxies"][0]["where"]), (&json!("xinput1_4.dll"), &json!("beside NightShift-Runtime.exe")));
         assert!(String::from_utf8_lossy(&files["settings/launch.json"]).contains("<path>"));
         // What it was made from is as it was.
         assert_eq!(fs::read(base.join("data").join(saves::TITLE).join("saves").join("SGTA50000")).unwrap(), b"THE-SAVE");

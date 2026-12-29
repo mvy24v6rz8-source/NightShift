@@ -77,8 +77,9 @@ test('the launcher ships as NightShift.exe, and under the old name for launchers
   assert.match(read('../src-tauri/src/config.rs'), /eq_ignore_ascii_case\("nightshift\.exe"\)/)
 })
 
-test('the game program keeps its name: the driver files its shader cache by it', () => {
-  const pack = read('../../scripts/build-release.ps1')
-  assert.match(pack, /Join-Path \$payload 'tequila\.exe'/)
-  assert.match(read('../src-tauri/src/updater.rs'), /rel == Path::new\("tequila\.exe"\)/)
+test('NightShift uses the branded runtime and accepts previous installations', () => {
+  const updater = read('../src-tauri/src/updater.rs')
+  assert.ok(updater.includes('pub const ASSET_NAME: &str = "NightShift-win64.zip"'))
+  assert.ok(updater.includes('"tequila.exe", "NightShift-Runtime.exe"'))
+  assert.ok(read('../src/controls.ts').includes('NightShift-Runtime.exe'))
 })

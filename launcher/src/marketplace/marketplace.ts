@@ -40,7 +40,7 @@ export interface MarketPage {
   opened(): void
   /** Another tab was chosen. */
   left(): void
-  /** Another tequila.exe was chosen. */
+  /** Another NightShift-Runtime.exe was chosen. */
   reset(): void
   /** Looks for updates of what is installed, if anything is. */
   start(): Promise<void>
@@ -133,7 +133,7 @@ export function createMarketPage(host: MarketHost): MarketPage {
   const syncing = new Set<string>()
 
   let installed = new Map<string, InstalledMod>()
-  /** There is no such list, e.g. no tequila.exe yet. */
+  /** There is no such list, e.g. no NightShift-Runtime.exe yet. */
   let installedFailed = false
   let updates = new Map<string, ModUpdate>()
   let installedRequest = 0

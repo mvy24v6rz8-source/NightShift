@@ -18,15 +18,39 @@ use crate::config::{Config, ENGINE_NATIVE};
 pub const FOLDER: &str = "native";
 /// The game's program, as `tequila.exe` names it.
 pub const PROGRAM: &str = "tequila.exe";
-pub const MAKER: &str = "tequila-native.exe";
+pub const MAKER: &str = "NightShift-Native.exe";
 const LIBRARY: &str = "tequila_native.dll";
 /// What a release brings, from the folder of `tequila.exe`, with `/`. (Microsoft's Direct3D runtime lies where the
 /// program asks Windows to look for it.)
 pub const SHIPPED: [&str; 3] = [
-    "native/tequila_native.dll",
-    "native/tequila-native.exe",
+    "native/NightShift-Native.dll",
+    "native/NightShift-Native.exe",
     "native/D3D12/D3D12Core.dll",
 ];
+
+/// The pinned generator imports fixed internal names. Materialize only missing
+/// compatibility files for Native mode, without touching generated programs,
+/// render.pack, pipelines or third-party files. Classic never needs these.
+pub fn prepare_compatibility_files(root: &Path) -> Result<()> {
+    let dir = root.join(FOLDER);
+    if !dir.is_dir() { return Ok(()); }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        ensure!(fs::symlink_metadata(&dir)?.file_attributes() & 0x400 == 0, "Native folder is redirected");
+    }
+    for (new, internal) in [(MAKER, "tequila-native.exe"), ("NightShift-Native.dll", LIBRARY)] {
+        let source = dir.join(new);
+        let target = dir.join(internal);
+        if source.is_file() && !target.try_exists()? {
+            let mut tmp = tempfile::NamedTempFile::new_in(&dir)?;
+            io::copy(&mut fs::File::open(source)?, tmp.as_file_mut())?;
+            tmp.as_file().sync_all()?;
+            tmp.persist_noclobber(target)?;
+        }
+    }
+    Ok(())
+}
 
 const PACK: &str = "render.pack";
 /// What the pack step could not make: names of shaders, nothing of the game itself.
@@ -88,7 +112,7 @@ fn is_program(path: &Path) -> bool {
     let Some(dir) = path.parent() else { return false };
     named(path.file_name(), PROGRAM)
         && named(dir.file_name(), FOLDER)
-        && (dir.join(MAKER).is_file() || dir.join(LIBRARY).is_file())
+        && (dir.join(MAKER).is_file() || dir.join("NightShift-Native.dll").is_file() || dir.join(LIBRARY).is_file())
 }
 
 /// Whether a program of ours (`native/`'s `system::program`) was made from this build of the game: its section
@@ -297,7 +321,7 @@ pub fn made_shaders(folder: &Path) -> Vec<PathBuf> {
 }
 
 pub fn state(config: &Config) -> Result<State> {
-    let Some(folder) = folder(&config.paths.larp_exe) else { bail!("Select the NightShift executable (tequila.exe)") };
+    let Some(folder) = folder(&config.paths.larp_exe) else { bail!("Select NightShift-Runtime.exe") };
     let cache = &config.paths.cache_dir;
     let root = &folder.parent().unwrap_or(&folder).to_owned();
     let is_made = folder.join(PACK).is_file();
@@ -328,7 +352,7 @@ pub fn clean(config: &Config) -> Result<u64> {
 }
 
 fn clean_unless(config: &Config, running: bool) -> Result<u64> {
-    let Some(folder) = folder(&config.paths.larp_exe) else { bail!("Select the NightShift executable (tequila.exe)") };
+    let Some(folder) = folder(&config.paths.larp_exe) else { bail!("Select NightShift-Runtime.exe") };
     ensure!(!running, RUNNING);
     stop_later(&folder)?;
     let mut paths = made(&folder);
@@ -447,7 +471,8 @@ mod sys {
             let mut more = Process32FirstW(snap, &mut entry);
             while more != 0 {
                 let len = entry.name.iter().position(|&c| c == 0).unwrap_or(entry.name.len());
-                if String::from_utf16_lossy(&entry.name[..len]).eq_ignore_ascii_case(PROGRAM) {
+                let name = String::from_utf16_lossy(&entry.name[..len]);
+                if name.eq_ignore_ascii_case(PROGRAM) || name.eq_ignore_ascii_case("NightShift-Runtime.exe") {
                     found.push((entry.pid, entry.parent));
                 }
                 more = Process32NextW(snap, &mut entry);
@@ -712,6 +737,18 @@ mod tests {
     }
 
     #[test]
+    fn native_helpers_leave_custom_files_and_generated_data_alone() {
+        let (temp, _) = installed();
+        let dir = temp.path().join(FOLDER);
+        fs::write(dir.join(LIBRARY), b"existing").unwrap();
+        fs::write(dir.join("render.pipelines"), b"preserve").unwrap();
+        for _ in 0..2 { prepare_compatibility_files(temp.path()).unwrap(); }
+        assert_eq!(fs::read(dir.join("tequila-native.exe")).unwrap(), b"shipped");
+        assert_eq!(fs::read(dir.join(LIBRARY)).unwrap(), b"existing");
+        assert_eq!(fs::read(dir.join("render.pipelines")).unwrap(), b"preserve");
+    }
+
+    #[test]
     fn the_program_is_known_by_its_place() {
         let (temp, _config) = installed();
         assert!(is_program(&temp.path().join(r"native").join("tequila.exe")));
@@ -777,8 +814,8 @@ mod tests {
         let small = State { free_bytes: Some(9), needed_bytes: 5, cache_free_bytes: Some(1), cache_needed_bytes: 2, ..State::default() };
         assert_eq!(small.lacks_room(), Some((1, 2)));
         assert_eq!(State { cache_free_bytes: Some(2), ..small }.lacks_room(), None);
-        fs::remove_file(native.join("tequila_native.dll")).unwrap();
-        assert_eq!(state(&config).unwrap().missing, ["native/tequila_native.dll"]);
+        fs::remove_file(native.join("NightShift-Native.dll")).unwrap();
+        assert_eq!(state(&config).unwrap().missing, ["native/NightShift-Native.dll"]);
         assert_eq!(clean_unless(&config, false).unwrap(), 0);
     }
 

@@ -20,12 +20,16 @@ NightShift has its own release schedule and updater. You don’t need a separate
 
 ## Install or update
 
-1. Download `tequila-win64.zip` from [NightShift Releases](https://github.com/mvy24v6rz8-source/NightShift/releases/latest). The archive keeps its original filename for updater compatibility.
+1. Download [NightShift-win64.zip](https://github.com/mvy24v6rz8-source/NightShift/releases/latest/download/NightShift-win64.zip) from NightShift Releases.
 2. Extract the entire ZIP to a writable folder and open **NightShift.exe**. Keep the files together.
 3. Select your own game folder. Use **Runtimes** to install the components your hardware needs, then check **PC Setup** for warnings.
 4. Select **Play**. The first launch may need time to compile shaders. The progress card shows how many pipelines are ready.
 
-**Already using NightShift?** Close the game, open the launcher and choose **Check for Updates**. Keep the same installation folder and leave `tequila.exe` in place. It runs the game. The second launcher name, `tequila-launcher.exe`, keeps older shortcuts working.
+**Upgrading to 3.0?** Close the game and select **Check for Updates** in your existing launcher. Keep your installation folder. Older updaters use the separate `tequila-win64.zip` compatibility download automatically. The new launcher migrates the bundled runtime and keeps your settings, mods, shaders and pipeline folders in place.
+
+**Use NightShift.exe for your shortcuts.** The launcher starts `NightShift-Runtime.exe`. The Native components ship as `NightShift-Native.exe` and `NightShift-Native.dll`. Native mode may create files with older names internally. Leave those files in place.
+
+Some GPU profiles and external mod tools identify the game by its executable name. Point those tools to `NightShift-Runtime.exe` if needed. A driver may compile shaders again on the first launch even with the existing cache.
 
 ## Get more from your setup
 

@@ -19,10 +19,10 @@ export const pathFields: PathFieldMeta[] = [
   },
   {
     key: 'larpExe',
-    label: 'NightShift Core (tequila.exe)',
-    shortLabel: 'tequila.exe',
+    label: 'NightShift Core (NightShift-Runtime.exe)',
+    shortLabel: 'NightShift-Runtime.exe',
     ext: 'exe',
-    help: 'Path to tequila.exe',
+    help: 'Path to NightShift-Runtime.exe',
   },
   {
     key: 'dataDir',

@@ -119,7 +119,8 @@ fn policy(rel: &str) -> Result<()> {
                 || (s.starts_with("scripts/phone_kit/sdk/") && file.ends_with(".js")))
             && !matches!(
                 file,
-                "tequila.exe" | "tequila_native.dll" | "tequila-native.exe" | "render.pack"
+                "nightshift-runtime.exe" | "nightshift-native.dll" | "nightshift-native.exe"
+                    | "tequila.exe" | "tequila_native.dll" | "tequila-native.exe" | "render.pack"
             )
             && (!install::is_engine_file(file) || s == "vise_core.dll"),
         "Protected file {rel}"

@@ -123,12 +123,12 @@ impl Held {
 struct Active {
     kind: Option<Kind>,
     child: Option<Child>,
-    /// The native game, which goes on after `tequila.exe` has started it.
+    /// The native game, which goes on after `NightShift-Runtime.exe` has started it.
     native: Option<native::Game>,
     /// Folder used for embedded native preparation progress and Play-now/Cancel commands.
     embed_dir: Option<PathBuf>,
     cancelled: bool,
-    /// When Stop ended `tequila.exe`, or Cancel asked it to end.
+    /// When Stop ended `NightShift-Runtime.exe`, or Cancel asked it to end.
     stopped: Option<Instant>,
 }
 
@@ -502,7 +502,7 @@ fn ini_set(lines: &mut Vec<String>, section: &str, key: &str, value: &str, alway
     true
 }
 
-/// Settles the unlocker's settings for the program that will load it: `tequila.exe`, or the native version's own, which
+/// Settles the unlocker's settings for the program that will load it: `NightShift-Runtime.exe`, or the native version's own, which
 /// lies in the folder `native`.
 fn settle_mfg_ui(dir: &Path) {
     let ini = mfg_ui_ini(dir);
@@ -722,7 +722,7 @@ fn prepare_command(config: &Config, root: &Path, kind: Kind) -> Result<Command> 
     let paths = &config.paths;
     ensure!(
         !config::is_launcher_exe(&paths.larp_exe),
-        "NightShift Executable is set to the launcher itself. Select tequila.exe in Settings -> Game & Paths."
+        "NightShift Executable is set to the launcher itself. Select NightShift-Runtime.exe in Settings -> Game & Paths."
     );
     let mut child = command(&paths.larp_exe);
     child.current_dir(root);
@@ -776,7 +776,7 @@ fn prepare_command(config: &Config, root: &Path, kind: Kind) -> Result<Command> 
     let shader_replace = crate::pcsetup::resolve_shader_replace_dir(config, root);
     let Some(dir) = shader_replace else {
         anyhow::bail!(
-            "Missing 'shader-replace' folder next to tequila.exe ({}). Extract the full tequila-win64.zip archive (including the shader-replace folder) into one folder, not just the .exe files.",
+            "Missing 'shader-replace' folder next to NightShift-Runtime.exe ({}). Extract the full NightShift-win64.zip archive (including the shader-replace folder) into one folder, not just the .exe files.",
             root.join("shader-replace").display()
         );
     };
@@ -1169,7 +1169,7 @@ struct RunReport {
     lost: bool,
     /// Why the native game says it cannot start.
     cannot: Option<String>,
-    /// The error `tequila.exe` ended with (`Error: …`, its last line of that kind).
+    /// The error `NightShift-Runtime.exe` ended with (`Error: …`, its last line of that kind).
     error: Option<String>,
 }
 
@@ -1296,7 +1296,7 @@ impl Tail {
     }
 }
 
-/// A Play of the native version: `tequila.exe` makes and starts the game's program, and may be gone before it.
+/// A Play of the native version: `NightShift-Runtime.exe` makes and starts the game's program, and may be gone before it.
 struct Follow {
     folder: PathBuf,
     tail: Tail,
@@ -1306,9 +1306,9 @@ struct Follow {
     classic: bool,
     /// The player asked for that.
     chosen: bool,
-    /// Why, in `tequila.exe`'s words.
+    /// Why, in `NightShift-Runtime.exe`'s words.
     why: Option<String>,
-    /// How the last native game ended, while `tequila.exe` was still there.
+    /// How the last native game ended, while `NightShift-Runtime.exe` was still there.
     ended: Option<ExitStatus>,
     /// Another player than the first plays. The classic version has no profiles: it would play with the first one's saves.
     own_saves: bool,
@@ -1331,7 +1331,7 @@ impl Follow {
         self.own_saves && self.classic
     }
 
-    /// A line of `tequila.exe`'s own.
+    /// A line of `NightShift-Runtime.exe`'s own.
     fn read_starter(&mut self, line: &str) {
         self.chosen |= line.trim() == native::CLASSIC_CHOSEN;
         // (Said before the classic version starts; for the first player `Runner::look` finds it once it runs.)
@@ -1448,14 +1448,14 @@ impl Runner {
                 for helper in helpers {
                     let _ = helper.stop();
                 }
-                killed.context("Stopping tequila.exe")?;
+                killed.context("Stopping NightShift-Runtime.exe")?;
             }
-            // (The native game sees that `tequila.exe` is gone, saves and ends: `Runner::follow` waits for that.)
+            // (The native game sees that `NightShift-Runtime.exe` is gone, saves and ends: `Runner::follow` waits for that.)
         }
         Ok(())
     }
 
-    /// Stops a `tequila.exe` that was asked to end and is still there after [`native::ENDS_WITHIN`]. Whether it was.
+    /// Stops a `NightShift-Runtime.exe` that was asked to end and is still there after [`native::ENDS_WITHIN`]. Whether it was.
     fn stop_overdue(&self) -> Result<bool> {
         let mut active = self.active.lock().unwrap();
         if active.child.is_none() || active.stopped.is_none_or(|at| at.elapsed() <= native::ENDS_WITHIN) {
@@ -1531,6 +1531,7 @@ impl Runner {
             details = crash_details(&mut first, lost, off, chosen);
         }
         if matches!(kind, Kind::Play | Kind::Shaders) && native::chosen(&config) {
+            native::prepare_compatibility_files(&root)?;
             let inherited = given("LARP_LOG_FILE").filter(|v| !v.is_empty()).map(PathBuf::from);
             first.envs(native::environment(&config, &logs, inherited));
             let dir = logs.join("native-embed");
@@ -1777,7 +1778,7 @@ impl Runner {
         {
             ensure!(
                 !native::chosen(config),
-                "Preparing native shaders requires a newer NightShift core (tequila.exe). Update or rebuild tequila.exe."
+                "Preparing native shaders requires a newer NightShift core (NightShift-Runtime.exe). Update or rebuild NightShift-Runtime.exe."
             );
             ensure!(
                 config.launch.prepare_mode != "balanced",
@@ -1808,7 +1809,7 @@ impl Runner {
         let mut active = self.active.lock().unwrap();
         if let Some(game) = &active.native {
             let Ok(Some(ended)) = game.ended() else { return };
-            // `tequila.exe` ends now too, or goes on without it: with the classic version, or with the game that this
+            // `NightShift-Runtime.exe` ends now too, or goes on without it: with the classic version, or with the game that this
             // one began anew as.
             follow.ended = Some(ended);
             active.native = None;
@@ -1841,7 +1842,7 @@ impl Runner {
         output.game_runs(&follow.message());
     }
 
-    /// Goes on with the native game once `tequila.exe` (which ended with `exit`) is gone, until that ends too.
+    /// Goes on with the native game once `NightShift-Runtime.exe` (which ended with `exit`) is gone, until that ends too.
     fn follow(&self, mut follow: Follow, starter: u32, exit: ExitStatus, output: &mut Output) -> Result<Option<RunReport>> {
         let mut last = follow.ended.map(|_| exit);
         loop {
@@ -1885,7 +1886,7 @@ impl Runner {
     fn execute(&self, mut command: Command, mut follow: Option<Follow>, output: &mut Output) -> Result<RunReport> {
         let mut active = self.active.lock().unwrap();
         ensure!(!active.cancelled, "Operation canceled");
-        let mut child = command.spawn().context("Starting tequila.exe")?;
+        let mut child = command.spawn().context("Starting NightShift-Runtime.exe")?;
         let child_pid = child.id();
         let stdout = child.stdout.take().unwrap();
         let stderr = child.stderr.take().unwrap();
@@ -2077,7 +2078,7 @@ fn diagnose_exit(kind: Kind, report: &RunReport, root: &Path, data_dir: &Path, u
     diagnose_exit_code(kind, report.exit.code(), &tail, unlocker)
 }
 
-/// `tequila.exe` ended by itself and said why (exit code 1).
+/// `NightShift-Runtime.exe` ended by itself and said why (exit code 1).
 fn diagnose_error(kind: Kind, error: &str) -> String {
     if error.to_ascii_lowercase().contains("0x887e0003") {
         return format!(
@@ -2244,7 +2245,7 @@ fn diagnose_cpp_exception(kind: Kind, crash_tail: &str, unlocker: bool) -> Strin
     let hint = if lower.contains("887a0005") || lower.contains("887a0006") || lower.contains("887a0007") {
         "A graphics device error appears in the crash log. Keep the full error and driver version from Console → Open Logs Folder."
     } else if lower.contains("d3d12 xdxr error") || lower.contains("887e0003") {
-        "D3D12 / Agility SDK initialization failed: open Runtimes -> verify Direct3D 12 Agility SDK, set tequila.exe to High Performance NVIDIA GPU in Windows Graphics Settings, and close overlays (RivaTuner/MSI Afterburner)."
+        "D3D12 / Agility SDK initialization failed: open Runtimes -> verify Direct3D 12 Agility SDK, set NightShift-Runtime.exe to High Performance NVIDIA GPU in Windows Graphics Settings, and close overlays (RivaTuner/MSI Afterburner)."
     } else if lower.contains("8007000e") || lower.contains("bad_alloc") || lower.contains("out of memory") {
         "Windows ran out of memory: set your pagefile to System Managed and close other heavy apps."
     } else if lower.contains("sl.") || lower.contains("mfgunlocker") || lower.contains("nvngx") {
@@ -2269,7 +2270,7 @@ mod tests {
     #[test]
     fn nvprofile_elevation_quotes_both_shell_and_child_arguments() {
         let root = Path::new(r"C:\User A's games\$test");
-        let exe = root.join("tequila.exe");
+        let exe = root.join("NightShift-Runtime.exe");
         let cache = caller_dxcache(|name| (name == "LOCALAPPDATA").then(|| root.as_os_str().to_owned())).unwrap();
         assert_eq!(cache, root.join("larp").join("dxcache"));
         let script = nvprofile_script(&exe, root, Some(&cache));
@@ -2302,7 +2303,7 @@ mod tests {
     #[cfg(windows)]
     fn check_nvprofile_arguments(root: &Path) {
         let cache = root.join("larp").join("dxcache");
-        let script = nvprofile_script(&root.join("tequila.exe"), root, Some(&cache));
+        let script = nvprofile_script(&root.join("NightShift-Runtime.exe"), root, Some(&cache));
         // Exercise powershell.exe's real -Command quoting, replacing the launch
         // with a local argument check. No UAC prompt or driver changes.
         let probe = r#"function Test-Args {
@@ -2393,7 +2394,7 @@ mod tests {
         fs::write(root.join("shader-replace/0123456789abcdef.compute.dxil"), b"x").unwrap();
         let mut cfg = Config::default();
         cfg.paths.game_dir = root.into();
-        cfg.paths.larp_exe = root.join("tequila.exe");
+        cfg.paths.larp_exe = root.join("NightShift-Runtime.exe");
         cfg.paths.cache_dir = root.join("cache");
         cfg.paths.data_dir = root.join("data");
         let engine = |cfg: &Config, kind| {
@@ -2454,7 +2455,7 @@ mod tests {
         let follow = |player: Option<&str>, lines: &[&str]| {
             let mut config = Config::default();
             config.launch.engine = "native".into();
-            config.paths.larp_exe = std::env::temp_dir().join("tequila.exe");
+            config.paths.larp_exe = std::env::temp_dir().join("NightShift-Runtime.exe");
             let mut first = Command::new("x");
             first.env("LARP_LOG_FILE", std::env::temp_dir().join("no-such-tequila.log"));
             // (Set, so that no variable of whoever runs the tests counts.)
@@ -2598,11 +2599,11 @@ mod tests {
         assert!(!lost_device(None, Some(0xC000_0005u32 as i32)));
         assert!(!lost_device(None, None));
         for (lost, off, chosen) in [(false, false, false), (true, true, false), (true, false, true)] {
-            let mut child = Command::new("tequila.exe");
+            let mut child = Command::new("NightShift-Runtime.exe");
             assert!(!crash_details(&mut child, lost, off, chosen));
             assert_eq!(child.get_envs().count(), 0);
         }
-        let mut child = Command::new("tequila.exe");
+        let mut child = Command::new("NightShift-Runtime.exe");
         assert!(crash_details(&mut child, true, false, false));
         assert!(child.get_envs().any(|(k, v)| k == "LARP_D3D12_DRED" && v == Some("hw".as_ref())));
     }
@@ -2708,7 +2709,7 @@ mod tests {
         shader_fixture(root);
         let mut cfg = Config::default();
         cfg.paths.game_dir = root.into();
-        cfg.paths.larp_exe = root.join("tequila.exe");
+        cfg.paths.larp_exe = root.join("NightShift-Runtime.exe");
         cfg.paths.cache_dir = root.join("cache");
         cfg.paths.data_dir = root.join("custom profile");
         cfg.paths.bindings = root.join("stale.ini");
@@ -2753,7 +2754,7 @@ mod tests {
         let mut config = Config {
             paths: config::Paths {
                 game_dir: root.to_owned(),
-                larp_exe: root.join("tequila.exe"),
+                larp_exe: root.join("NightShift-Runtime.exe"),
                 data_dir: root.join("data"),
                 cache_dir: root.join("cache"),
                 ..Default::default()
@@ -2783,7 +2784,7 @@ mod tests {
         let mut config = Config {
             paths: config::Paths {
                 game_dir: root.to_owned(),
-                larp_exe: root.join("tequila.exe"),
+                larp_exe: root.join("NightShift-Runtime.exe"),
                 data_dir: root.join("data"),
                 cache_dir: root.join("cache"),
                 ..Default::default()
@@ -2820,7 +2821,7 @@ mod tests {
         let mut config = Config {
             paths: config::Paths {
                 game_dir: root.into(),
-                larp_exe: root.join("tequila.exe"),
+                larp_exe: root.join("NightShift-Runtime.exe"),
                 data_dir: root.join("data"),
                 cache_dir: root.join("cache"),
                 ..Default::default()
@@ -2866,7 +2867,7 @@ mod tests {
         let mut config = Config {
             paths: config::Paths {
                 game_dir: game,
-                larp_exe: root.join("tequila.exe"),
+                larp_exe: root.join("NightShift-Runtime.exe"),
                 data_dir: temp.path().join("data"),
                 cache_dir: temp.path().join("cache"),
                 ..Default::default()
@@ -2913,7 +2914,7 @@ mod tests {
         let mut config = Config {
             paths: config::Paths {
                 game_dir: game,
-                larp_exe: root.join("tequila.exe"),
+                larp_exe: root.join("NightShift-Runtime.exe"),
                 data_dir: temp.path().join("data"),
                 cache_dir: temp.path().join("cache"),
                 ..Default::default()
@@ -2966,7 +2967,7 @@ mod tests {
         let mut config = Config {
             paths: config::Paths {
                 game_dir: game,
-                larp_exe: root.join("tequila.exe"),
+                larp_exe: root.join("NightShift-Runtime.exe"),
                 data_dir: temp.path().join("data"),
                 cache_dir: temp.path().join("cache"),
                 ..Default::default()
@@ -3017,7 +3018,7 @@ mod tests {
         let mut config = Config {
             paths: config::Paths {
                 game_dir: game,
-                larp_exe: root.join("tequila.exe"),
+                larp_exe: root.join("NightShift-Runtime.exe"),
                 data_dir: temp.path().join("data"),
                 cache_dir: temp.path().join("cache"),
                 ..Default::default()
@@ -3091,7 +3092,7 @@ mod tests {
         let mut config = Config {
             paths: config::Paths {
                 game_dir: game,
-                larp_exe: root.join("tequila.exe"),
+                larp_exe: root.join("NightShift-Runtime.exe"),
                 data_dir: temp.path().join("data"),
                 cache_dir: temp.path().join("cache"),
                 ..Default::default()
@@ -3157,7 +3158,7 @@ mod tests {
         let mut config = Config {
             paths: config::Paths {
                 game_dir: game,
-                larp_exe: root.join("tequila.exe"),
+                larp_exe: root.join("NightShift-Runtime.exe"),
                 data_dir: temp.path().join("data"),
                 cache_dir: temp.path().join("cache"),
                 ..Default::default()
@@ -3202,7 +3203,7 @@ mod tests {
         let mut config = Config {
             paths: config::Paths {
                 game_dir: game,
-                larp_exe: root.join("tequila.exe"),
+                larp_exe: root.join("NightShift-Runtime.exe"),
                 data_dir: temp.path().join("data"),
                 cache_dir: temp.path().join("cache"),
                 ..Default::default()
@@ -3245,7 +3246,7 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let game = temp.path();
         let raw = |kind, user: Option<&str>| {
-            let mut child = Command::new("tequila.exe");
+            let mut child = Command::new("NightShift-Runtime.exe");
             let set = apply_truekeys_compat(&mut child, kind, game, user.map(std::ffi::OsStr::new));
             let value = child
                 .get_envs()
@@ -3340,7 +3341,7 @@ mod tests {
         let mut config = Config::default();
         config.paths.game_dir = game.clone();
         assert_eq!(mfg_status(&config), MfgStatus::default());
-        config.paths.larp_exe = root.join("tequila.exe");
+        config.paths.larp_exe = root.join("NightShift-Runtime.exe");
         fs::write(&config.paths.larp_exe, b"exe").unwrap();
         assert_eq!(mfg_status(&config), MfgStatus::default());
 
@@ -3368,7 +3369,7 @@ mod tests {
         fs::write(root.join("shader-replace/0123456789abcdef.compute.dxil"), b"x").unwrap();
         let mut cfg = Config::default();
         cfg.paths.game_dir = root.into();
-        cfg.paths.larp_exe = root.join("tequila.exe");
+        cfg.paths.larp_exe = root.join("NightShift-Runtime.exe");
         cfg.paths.cache_dir = root.join("cache");
         cfg.paths.data_dir = root.join("data");
         // (Balanced preparation is given the options of Play: this is none that changes a shader.)
@@ -3461,7 +3462,7 @@ mod tests {
         let mut config = Config {
             paths: config::Paths {
                 game_dir: game,
-                larp_exe: root.join("tequila.exe"),
+                larp_exe: root.join("NightShift-Runtime.exe"),
                 data_dir: temp.path().join("data"),
                 cache_dir: temp.path().join("cache"),
                 ..Default::default()
@@ -3525,7 +3526,7 @@ mod tests {
             "dsPoliceRadio":true,"dsSpeakerReviewed":true,"dsPs5Feel":"auto","xboxLed":"auto"}}"#;
         let mut config: Config = serde_json::from_str(old).unwrap();
         config.paths.game_dir = root.to_path_buf();
-        config.paths.larp_exe = root.join("tequila.exe");
+        config.paths.larp_exe = root.join("NightShift-Runtime.exe");
         config.paths.cache_dir = root.join("cache");
         config.paths.data_dir = root.join("data");
         let child = prepare_command(&config, root, Kind::Play).unwrap();
@@ -3546,7 +3547,7 @@ mod tests {
         fs::write(root.join(GAME_EXE), b"exe").unwrap();
         let mut config = Config::default();
         config.paths.game_dir = root.to_path_buf();
-        config.paths.larp_exe = root.join("tequila.exe");
+        config.paths.larp_exe = root.join("NightShift-Runtime.exe");
         config.paths.cache_dir = root.join("cache");
         config.paths.data_dir = root.join("data");
         for (on, expected) in [(true, None), (false, Some(OsStr::new("0")))] {
@@ -3597,7 +3598,7 @@ mod tests {
         let mut config = Config {
             paths: config::Paths {
                 game_dir: game,
-                larp_exe: root.join("tequila.exe"),
+                larp_exe: root.join("NightShift-Runtime.exe"),
                 data_dir: temp.path().join("data"),
                 cache_dir: temp.path().join("cache"),
                 ..Default::default()
@@ -3633,7 +3634,7 @@ mod tests {
         let mut config = Config {
             paths: config::Paths {
                 game_dir: game,
-                larp_exe: root.join("tequila.exe"),
+                larp_exe: root.join("NightShift-Runtime.exe"),
                 data_dir: temp.path().join("data"),
                 cache_dir: temp.path().join("cache"),
                 ..Default::default()
@@ -3669,7 +3670,7 @@ mod tests {
         let mut config = Config {
             paths: config::Paths {
                 game_dir: game,
-                larp_exe: root.join("tequila.exe"),
+                larp_exe: root.join("NightShift-Runtime.exe"),
                 data_dir: temp.path().join("data"),
                 cache_dir: temp.path().join("cache"),
                 ..Default::default()
@@ -3700,7 +3701,7 @@ mod tests {
         let mut config = Config {
             paths: config::Paths {
                 game_dir: game,
-                larp_exe: root.join("tequila.exe"),
+                larp_exe: root.join("NightShift-Runtime.exe"),
                 data_dir: temp.path().join("data"),
                 cache_dir: temp.path().join("cache"),
                 ..Default::default()
@@ -3734,7 +3735,7 @@ mod tests {
         let mut config = Config {
             paths: config::Paths {
                 game_dir: game,
-                larp_exe: root.join("tequila.exe"),
+                larp_exe: root.join("NightShift-Runtime.exe"),
                 data_dir: temp.path().join("data"),
                 cache_dir: temp.path().join("cache"),
                 ..Default::default()

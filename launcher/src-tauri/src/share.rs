@@ -12,7 +12,7 @@ use serde_json::{Map, Value};
 use crate::config::{Config, LaunchOptions};
 use crate::settings::{self, Values};
 
-const FORMAT: &str = "tequila-settings";
+const FORMAT: &str = "nightshift-settings";
 const VERSION: u32 = 1;
 const MAX_FILE_BYTES: u64 = 1 << 20;
 const MAX_SETTINGS: usize = 1000;
@@ -55,8 +55,9 @@ const LOCAL_SETTINGS: &[&str] = &[
 pub struct SettingsFile {
     pub format: String,
     pub version: u32,
-    /// The Tequila version that wrote the file, for the reader's information.
+    /// The NightShift version that wrote the file, for the reader's information.
     #[serde(default)]
+    #[serde(rename = "nightshift", alias = "tequila")]
     pub tequila: String,
     #[serde(default)]
     pub launch: Map<String, Value>,
@@ -128,18 +129,18 @@ pub fn read(path: &Path) -> Result<SettingsFile> {
     let size = fs::metadata(path)
         .with_context(|| format!("Reading {}", path.display()))?
         .len();
-    ensure!(size <= MAX_FILE_BYTES, "This file is too large to be a Tequila settings file");
+    ensure!(size <= MAX_FILE_BYTES, "This file is too large to be a NightShift settings file");
     let bytes = fs::read(path).with_context(|| format!("Reading {}", path.display()))?;
     parse(&bytes)
 }
 
 pub fn parse(bytes: &[u8]) -> Result<SettingsFile> {
     let file: SettingsFile = serde_json::from_slice(bytes)
-        .context("This is not a Tequila settings file")?;
-    ensure!(file.format == FORMAT, "This is not a Tequila settings file");
+        .context("This is not a NightShift settings file")?;
+    ensure!(file.format == FORMAT || file.format == "tequila-settings", "This is not a NightShift settings file");
     ensure!(
         file.version <= VERSION,
-        "This settings file comes from a newer Tequila. Update Tequila to import it"
+        "This settings file comes from a newer NightShift. Update NightShift to import it"
     );
     ensure!(file.settings.len() <= MAX_SETTINGS, "This settings file has too many entries");
     for (key, value) in &file.settings {

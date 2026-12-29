@@ -41,7 +41,7 @@ impl Source {
     }
 }
 
-pub const ASSET_NAME: &str = "tequila-win64.zip";
+pub const ASSET_NAME: &str = "NightShift-win64.zip";
 pub const CHECKSUMS_NAME: &str = "SHA256SUMS.txt";
 pub const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -299,6 +299,84 @@ pub fn adopt_new_name() {
     }
 }
 
+// Older updaters can only write the original filenames. After their rollback
+// journal is settled, promote exactly the reviewed payload, never a user's EXE.
+const LEGACY_RUNTIME: [(&str, &str, &str); 3] = [
+    ("native/tequila-native.exe", "native/NightShift-Native.exe", "f1c17b16e5b3c01ff66fc3ee31424b689e0d1051faa90104e32004aad741fd2b"),
+    ("native/tequila_native.dll", "native/NightShift-Native.dll", "05a1ec2bcf08d57ccc6e57384122f2a2eadb608f89e407c334f3940eed5b65c1"),
+    ("tequila.exe", "NightShift-Runtime.exe", "df27a95bfc980d96ce11538bb3aa2fdf7afaeb5041377691b923f76353ac5cc4"),
+];
+
+fn plain_file(path: &Path) -> Result<bool> {
+    match fs::symlink_metadata(path) {
+        Ok(m) => {
+            ensure!(m.is_file() && !m.is_symlink(), "Unexpected link or folder at {}", path.display());
+            Ok(true)
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(e.into()),
+    }
+}
+
+fn promote_runtime(root: &Path) -> Result<()> {
+    if !root.join("tequila.exe").try_exists()? { return Ok(()); }
+    let _lock = install_lock(root)?;
+    let folder = root.join("native");
+    if folder.try_exists()? {
+        let meta = fs::symlink_metadata(&folder)?;
+        ensure!(meta.is_dir() && !meta.is_symlink(), "Unexpected native folder");
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::MetadataExt;
+            ensure!(meta.file_attributes() & 0x400 == 0, "Native folder is redirected");
+        }
+    }
+    let mut pending = Vec::new();
+    for (old, new, hash) in LEGACY_RUNTIME {
+        let (src, dest) = (root.join(old), root.join(new));
+        if !plain_file(&src)? { continue; }
+        if fs::metadata(&src)?.len() > MAX_RELEASE_MEMBER || sha_hex(&fs::read(&src)?) != hash {
+            continue;
+        }
+        let exists = plain_file(&dest)?;
+        if exists && (fs::metadata(&dest)?.len() > MAX_RELEASE_MEMBER || sha_hex(&fs::read(&dest)?) != hash) {
+            continue;
+        }
+        pending.push((src, dest, exists));
+    }
+    // Publish every new name before retiring any old name. A retry after
+    // interruption accepts identical files, and never overwrites a conflict.
+    for (src, dest, exists) in &pending {
+        if !exists {
+            let mut tmp = NamedTempFile::new_in(dest.parent().unwrap())?;
+            std::io::copy(&mut File::open(src)?, tmp.as_file_mut())?;
+            tmp.as_file().sync_all()?;
+            tmp.persist_noclobber(dest)?;
+        }
+    }
+    for (src, dest, _) in pending {
+        if fs::read(&src)? == fs::read(&dest)? {
+            fs::remove_file(src)?;
+        }
+    }
+    Ok(())
+}
+
+pub fn adopt_runtime_names() -> Result<()> {
+    let exe = std::env::current_exe()?;
+    let root = exe.parent().context("Missing launcher folder")?;
+    promote_runtime(root)?;
+    // Only retire the old launcher when we are running the matching canonical copy.
+    let old = root.join("tequila-launcher.exe");
+    if exe.file_name().is_some_and(|n| n.eq_ignore_ascii_case("NightShift.exe"))
+        && plain_file(&old)? && fs::metadata(&old)?.len() == fs::metadata(&exe)?.len()
+        && fs::read(&old)? == fs::read(&exe)?
+    {
+        let _ = fs::remove_file(old);
+    }
+    Ok(())
+}
+
 fn append_suffix(path: &Path, suffix: &str) -> PathBuf {
     let mut os = path.as_os_str().to_os_string();
     os.push(suffix);
@@ -473,7 +551,7 @@ fn download_verified_zip(
     let asset_url = info
         .asset_url
         .as_deref()
-        .context("Release is missing tequila-win64.zip")?;
+        .context("Release is missing NightShift-win64.zip")?;
     ensure!(
         allowed_update_url(asset_url),
         "Refusing download from an unknown host"
@@ -518,7 +596,7 @@ fn download_verified_zip(
     let mut response = client
         .get(asset_url)
         .send()
-        .context("Downloading tequila-win64.zip")?;
+        .context("Downloading NightShift-win64.zip")?;
     ensure!(
         response.status().is_success(),
         "Update download returned HTTP {}",
@@ -635,7 +713,7 @@ fn allowed_release_entry(raw: &str) -> Option<PathBuf> {
     let second = iter.next();
     match (first, second) {
         (
-            "tequila.exe" | "NightShift.exe" | "tequila-launcher.exe" | "LICENSE" | "ATTRIBUTION.md" | "README.md"
+            "NightShift-Runtime.exe" | "tequila.exe" | "NightShift.exe" | "tequila-launcher.exe" | "LICENSE" | "ATTRIBUTION.md" | "README.md"
             | "CHANGELOG.md",
             None,
         ) => Some(clean),
@@ -649,7 +727,7 @@ fn allowed_release_entry(raw: &str) -> Option<PathBuf> {
             (iter.next().is_none() && update_shader_name(name)).then_some(clean)
         }
         ("scripts" | "licenses" | "docs", Some(_)) => Some(clean),
-        ("native", Some(_)) => crate::native::SHIPPED.contains(&trimmed).then_some(clean),
+        ("native", Some(_)) => (crate::native::SHIPPED.contains(&trimmed) || matches!(trimmed, "native/tequila_native.dll" | "native/tequila-native.exe")).then_some(clean),
         _ => None,
     }
 }
@@ -923,7 +1001,7 @@ fn apply_archive(archive_file: File, install_dir: &Path) -> Result<(Option<Vec<u
         if rel == Path::new("NightShift.exe") || rel == Path::new("tequila-launcher.exe") {
             launcher_bytes = Some(bytes);
         } else {
-            if rel == Path::new("tequila.exe") {
+            if rel == Path::new("NightShift-Runtime.exe") || rel == Path::new("tequila.exe") {
                 installed_tequila_exe = true;
             }
             entries.push((rel, bytes));
@@ -939,7 +1017,7 @@ fn apply_archive(archive_file: File, install_dir: &Path) -> Result<(Option<Vec<u
     // before touching shader-replace/ or the launcher executable.
     // The native version's files come next, for the same reason.
     entries.sort_by_key(|(rel, _)| match rel {
-        rel if rel == Path::new("tequila.exe") => 0,
+        rel if rel == Path::new("NightShift-Runtime.exe") || rel == Path::new("tequila.exe") => 0,
         rel if rel.starts_with(crate::native::FOLDER) => 1,
         _ => 2,
     });
@@ -1090,6 +1168,77 @@ mod tests {
 
 
     #[test]
+    fn old_and_new_downloads_have_separate_checksums() {
+        let a = "a".repeat(64);
+        let b = "b".repeat(64);
+        let sums = format!("{a}  tequila-win64.zip\n{b}  NightShift-win64.zip\n");
+        assert_eq!(parse_checksum(&sums, ASSET_NAME).unwrap(), b);
+        assert_eq!(parse_checksum(&sums, "tequila-win64.zip").unwrap(), a);
+        let mut data = release(MAIN, "v3.0.0");
+        let assets = data["assets"].as_array_mut().unwrap();
+        let mut old = assets[0].clone();
+        old["name"] = "tequila-win64.zip".into();
+        old["browser_download_url"] = format!("https://github.com/{REPO}/releases/download/v3.0.0/tequila-win64.zip").into();
+        assets.insert(0, old);
+        let info = release_info(MAIN, serde_json::from_value(data).unwrap(), "2.1.2");
+        assert!(info.update_available && info.asset_url.unwrap().ends_with("/NightShift-win64.zip"));
+    }
+
+    #[test]
+    fn migration_preserves_unknown_files() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        fs::write(root.join("tequila.exe"), b"custom runtime").unwrap();
+        fs::write(root.join("NightShift-Runtime.exe"), b"custom build").unwrap();
+        promote_runtime(root).unwrap();
+        assert_eq!(fs::read(root.join("tequila.exe")).unwrap(), b"custom runtime");
+        assert_eq!(fs::read(root.join("NightShift-Runtime.exe")).unwrap(), b"custom build");
+    }
+
+    #[test]
+    #[ignore = "needs both built release archives"]
+    fn upgrade_legacy_then_apply_branded_archive() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let dir = PathBuf::from(std::env::var_os("NIGHTSHIFT_RELEASE_DIR").unwrap());
+        let sums = fs::read_to_string(dir.join(CHECKSUMS_NAME)).unwrap();
+        let mine = ["cache/shaders/test.bin", "cache/pipelines/test.bin", "native/render.pack",
+            "native/render.pipelines", "native/tequila.exe", "mods/UiKit.dll", "plugins/Kerosene.asi",
+            "plugins/EnhancedTriggers.ini", "packages/atm_mod/vise.mod.json", "scripts/dirty_work.luau",
+            "ModLibrary/state.json", "ViceHook.dll", "xinput1_4.dll", "vise.ini", "data/settings.ini", "bindings.ini"];
+        for name in mine {
+            fs::create_dir_all(root.join(name).parent().unwrap()).unwrap();
+            fs::write(root.join(name), name).unwrap();
+        }
+        let mut config = Config::default();
+        config.paths.larp_exe = root.join("tequila.exe");
+        config.paths.cache_dir = root.join("cache");
+        config.launch.ds_speaker = "police".into();
+        config.launch.ds_haptics = true;
+        config.save(root).unwrap();
+        let mut expected = config.clone();
+        expected.paths.larp_exe = root.join("NightShift-Runtime.exe");
+        for archive in ["tequila-win64.zip", ASSET_NAME] {
+            let path = dir.join(archive);
+            assert_eq!(parse_checksum(&sums, archive).unwrap(), sha_hex(&fs::read(&path).unwrap()));
+            let (bytes, installed) = apply_archive(File::open(path).unwrap(), root).unwrap();
+            let launcher = root.join("NightShift.exe");
+            assert!(installed);
+            fs::write(&launcher, bytes.unwrap()).unwrap();
+            recover(root, Some(&launcher)).unwrap();
+            promote_runtime(root).unwrap();
+            promote_runtime(root).unwrap();
+            for (old, new, hash) in LEGACY_RUNTIME {
+                assert!(!root.join(old).exists());
+                assert_eq!(sha_hex(&fs::read(root.join(new)).unwrap()), hash);
+            }
+            crate::config::migrate_core_exe(&mut config.paths, Some(root));
+            assert_eq!(serde_json::to_value(&config).unwrap(), serde_json::to_value(&expected).unwrap());
+            for name in mine { assert_eq!(fs::read(root.join(name)).unwrap(), name.as_bytes()); }
+        }
+    }
+
+    #[test]
     fn shader_variant_folders_are_allowed() {
         for sub in ["nvidia-od", "raw"] {
             let entry = format!("shader-replace/{sub}/0123456789abcdef.compute.dxil");
@@ -1165,7 +1314,7 @@ mod tests {
             assert_eq!(info.release_url, format!("{base}/tag/v99.1.2"));
             assert_eq!(
                 info.asset_url.unwrap(),
-                format!("{base}/download/v99.1.2/tequila-win64.zip")
+                format!("{base}/download/v99.1.2/NightShift-win64.zip")
             );
             assert_eq!(
                 info.checksums_url.unwrap(),
@@ -1294,14 +1443,14 @@ mod tests {
     fn live_self_replace_and_relaunch() {
         const NAME: &str = "updater::tests::live_self_replace_and_relaunch";
         let exe = std::env::current_exe().unwrap();
-        if exe.file_name().is_some_and(|n| n == "tequila-launcher.exe")
+        if exe.file_name().is_some_and(|n| n == "NightShift.exe")
             && exe.parent().unwrap().file_name().is_some_and(|n| n.to_string_lossy().starts_with("tequila-test-"))
         {
             let root = exe.parent().unwrap();
             if root.join(JOURNAL).exists() {
                 recover_installation().unwrap();
                 assert!(!root.join(JOURNAL).exists());
-                assert_eq!(fs::read(root.join("tequila.exe")).unwrap(), b"new core");
+                assert_eq!(fs::read(root.join("NightShift-Runtime.exe")).unwrap(), b"new core");
                 fs::write(root.join("restarted"), b"ok").unwrap();
                 return;
             }
@@ -1309,8 +1458,8 @@ mod tests {
             // Harmless PE overlay distinguishes the two process images.
             bytes.extend_from_slice(b"TEQUILA test fixture");
             let lock = install_lock(root).unwrap();
-            plan_rollback(root, &sha_hex(&bytes), &[PathBuf::from("tequila.exe")]).unwrap();
-            write_atomic_file(&root.join("tequila.exe"), b"new core").unwrap();
+            plan_rollback(root, &sha_hex(&bytes), &[PathBuf::from("NightShift-Runtime.exe")]).unwrap();
+            write_atomic_file(&root.join("NightShift-Runtime.exe"), b"new core").unwrap();
             fs::write(root.join(JOURNAL).join("complete"), b"").unwrap();
             self_replace_executable(&exe, &bytes).unwrap();
             drop(lock);
@@ -1318,9 +1467,9 @@ mod tests {
             return;
         }
         let temp = tempfile::Builder::new().prefix("tequila-test-").tempdir().unwrap();
-        let target = temp.path().join("tequila-launcher.exe");
+        let target = temp.path().join("NightShift.exe");
         fs::copy(exe, &target).unwrap();
-        fs::write(temp.path().join("tequila.exe"), b"old core").unwrap();
+        fs::write(temp.path().join("NightShift-Runtime.exe"), b"old core").unwrap();
         assert!(process::command(&target).args(["--exact", NAME]).status().unwrap().success());
         assert_eq!(fs::read(temp.path().join("restarted")).unwrap(), b"ok");
         assert!(append_suffix(&target, ".old").is_file());
@@ -1357,11 +1506,11 @@ mod tests {
     #[test]
     fn parses_sha256sums_lines() {
         let hash = "6d8e088e9e26c112fccf49f4655b974637f537947412da59fe8942ec71a720ae";
-        let text = format!("# release sums\n{hash}  tequila-win64.zip\n");
+        let text = format!("# release sums\n{hash}  NightShift-win64.zip\n");
         assert_eq!(parse_checksum(&text, ASSET_NAME).as_deref(), Some(hash));
-        let star = format!("{} *dist/tequila-win64.zip\n", hash.to_uppercase());
+        let star = format!("{} *dist/NightShift-win64.zip\n", hash.to_uppercase());
         assert_eq!(parse_checksum(&star, ASSET_NAME).as_deref(), Some(hash));
-        assert_eq!(parse_checksum("badhash  tequila-win64.zip", ASSET_NAME), None);
+        assert_eq!(parse_checksum("badhash  NightShift-win64.zip", ASSET_NAME), None);
     }
 
     #[test]
@@ -1482,7 +1631,7 @@ mod tests {
         // Use a synthetic ID. The old test ID is part of the current pack.
         let retired = ["dxil", "cbvs", "srvs", "tsrvs"].map(|ext| format!("shader-replace/0123456789abcdef.pixel.{ext}"));
         let shipped = crate::native::SHIPPED;
-        for name in mine.into_iter().chain(retired.iter().map(String::as_str)).chain(shipped).chain(["tequila.exe"]) {
+        for name in mine.into_iter().chain(retired.iter().map(String::as_str)).chain(shipped).chain(["NightShift-Runtime.exe"]) {
             put(name, b"old");
         }
         let (launcher, installed) = apply_archive(File::open(&zip).unwrap(), root).unwrap();
@@ -1496,7 +1645,7 @@ mod tests {
             if fs::read(root.join(&name)).is_ok_and(|there| there == bytes) { arrived += 1 } else { left_out.push(name) }
         }
         left_out.sort();
-        assert_eq!(left_out, ["NightShift.exe", "tequila-launcher.exe"], "both launchers are replaced separately");
+        assert_eq!(left_out, ["NightShift.exe"], "the launcher is replaced separately");
         assert!(arrived > 400, "{arrived}");
         assert!(retired.iter().all(|name| !root.join(name).exists()));
         assert!(mine.iter().all(|name| fs::read(root.join(name)).unwrap() == b"old"));
@@ -1578,7 +1727,7 @@ mod tests {
         assert!(!allowed_update_url("https://github.com/other/project/releases/latest"));
         assert!(!allowed_update_url("https://api.github.com/repos/other/project/releases/latest"));
         assert!(!allowed_update_url("http://github.com/other/project"));
-        assert!(!allowed_update_url("https://evil.example.com/tequila-win64.zip"));
+        assert!(!allowed_update_url("https://evil.example.com/NightShift-win64.zip"));
     }
 
     /// Network: `cargo test -- --ignored github_release_is_usable`.

@@ -363,7 +363,7 @@ pub(crate) fn package(name: &str, files: Vec<Item>, plan: &mut Plan) -> Result<(
             // Not needed by the mod.
         } else if is_reserved(rel.split('/').next().unwrap_or_default()) {
             plan.notes
-                .push(format!("Skipped {rel}: Tequila uses that name itself."));
+                .push(format!("Skipped {rel}: NightShift uses that name itself."));
         } else {
             nested += usize::from(mod_kind(&item.from).is_some());
             plan.files.push(item);
@@ -371,7 +371,7 @@ pub(crate) fn package(name: &str, files: Vec<Item>, plan: &mut Plan) -> Result<(
     }
     if programs > 0 {
         plan.notes.push(format!(
-            "{name}: programs and scripts were skipped ({programs}). Tequila only installs mod files."
+            "{name}: programs and scripts were skipped ({programs}). NightShift only installs mod files."
         ));
     }
     if nested > 0 {
@@ -565,7 +565,7 @@ pub(crate) fn check_writable(dir: &Path) -> Result<()> {
             .or_else(|| real.and_then(|real| larp_modman::game_folder_of(&real)));
         ensure!(
             inside.is_none(),
-            "The mods folder is inside the game folder, where Tequila never writes"
+            "The mods folder is inside the game folder, where NightShift never writes"
         );
     }
     Ok(())
@@ -579,7 +579,7 @@ pub(crate) fn target(dir: &Path, rel: &str) -> Result<PathBuf> {
         if let Ok(meta) = path.symlink_metadata() {
             ensure!(
                 !meta.file_type().is_symlink(),
-                "{} is a link; Tequila does not write through links",
+                "{} is a link; NightShift does not write through links",
                 path.display()
             );
         }
@@ -756,7 +756,7 @@ pub(crate) fn is_clutter(rel: &str) -> bool {
 }
 
 /// Files an engine brings itself, which would clash with it as a mod. The
-/// graphics and controller proxies are not listed: Tequila loads those.
+/// graphics and controller proxies are not listed: NightShift loads those.
 pub(crate) fn is_engine_file(file: &str) -> bool {
     let file = file.to_ascii_lowercase();
     [
@@ -764,6 +764,8 @@ pub(crate) fn is_engine_file(file: &str) -> bool {
         "d3d12core.dll",
         "d3d12sdklayers.dll",
         "vise_core.dll",
+        "nightshift-native.dll",
+        "tequila_native.dll",
     ]
     .contains(&file.as_str())
         || (file.ends_with(".dll") && (file.starts_with("sl.") || file.starts_with("amd_ags")))

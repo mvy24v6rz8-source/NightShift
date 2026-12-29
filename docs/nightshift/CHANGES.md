@@ -1,5 +1,9 @@
 # What NightShift changes
 
+## 3.0.0
+
+- Added NightShift executable discovery and process detection, compatibility migration, translated filename updates and separate verified downloads for current and previous updaters. Engine and shader source trees remain pinned.
+
 ## 2.1.2
 
 - README.md and CHANGELOG.md describe NightShift. The release workflow reads the root changelog.

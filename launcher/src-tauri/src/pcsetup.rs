@@ -527,7 +527,7 @@ fn check_nvprofile(facts: &Facts, exe: &Path, root: &Path) -> Option<Check> {
     let title = "NVIDIA shader cache profile";
     let code = within(command(exe).current_dir(root).arg("nvprofile"), HELPER_LIMIT).ok()?.code();
     Some(match code {
-        Some(0) => Check::new("nvprofile", title, Status::Ok, "The driver's shader heap is raised for tequila.exe (fewer 0x887A0005 device resets)."),
+        Some(0) => Check::new("nvprofile", title, Status::Ok, "The driver's shader heap is raised for NightShift-Runtime.exe (fewer 0x887A0005 device resets)."),
         Some(2) => Check::new("nvprofile", title, Status::Warn, "The driver's shader heap is at its default 512 MB: 8 GB cards can hit 0x887A0005 device resets.")
             .fix("Apply NVIDIA profile", true, false),
         _ => Check::new("nvprofile", title, Status::Info, "Could not be checked."),
@@ -538,7 +538,7 @@ fn gpu_pref_value(exe: &Path) -> Option<String> {
     reg_value(GPU_PREFS_KEY, &exe.to_string_lossy())
 }
 
-/// The programs Windows keeps a GPU preference for: `tequila.exe`, and the native version's own.
+/// The programs Windows keeps a GPU preference for: `NightShift-Runtime.exe`, and the native version's own.
 fn gpu_programs(config: &Config) -> Vec<PathBuf> {
     let exe = &config.paths.larp_exe;
     let native = crate::native::folder(exe)
@@ -547,7 +547,7 @@ fn gpu_programs(config: &Config) -> Vec<PathBuf> {
     [Some(exe.clone()), native].into_iter().flatten().collect()
 }
 
-/// Room for what the native version makes, and whether it was made. (`tequila.exe` writes the programs it needs itself.)
+/// Room for what the native version makes, and whether it was made. (`NightShift-Runtime.exe` writes the programs it needs itself.)
 fn check_native(config: &Config) -> Option<Check> {
     if !crate::native::chosen(config) {
         return None;
@@ -608,7 +608,7 @@ fn check_gpu_preference(facts: &Facts, exes: &[PathBuf]) -> Option<Check> {
     if facts.adapters < 2 || !exes.first()?.is_file() {
         return None;
     }
-    let title = "GPU used by tequila.exe";
+    let title = "GPU used by NightShift-Runtime.exe";
     Some(if exes.iter().all(|exe| gpu_pref_value(exe).is_some_and(|v| v.contains("GpuPreference=2"))) {
         Check::new("gpupref", title, Status::Ok, "Set to High performance.")
     } else {
@@ -1334,9 +1334,9 @@ pub(crate) fn repair_bundled_sidecars(config: &Config, dir: &Path) -> Result<usi
             None => "has no readable release ID and may be from an older or different release",
         };
         anyhow::bail!(
-            "The configured tequila.exe ({}) {reason}. Missing declarations were not restored. \
-             Re-extract the full tequila-win64.zip for this launcher, including shader-replace/, \
-             into a new folder and select the matching tequila.exe from that folder.",
+            "The configured NightShift-Runtime.exe ({}) {reason}. Missing declarations were not restored. \
+             Re-extract the full NightShift-win64.zip for this launcher, including shader-replace/, \
+             into a new folder and select the matching NightShift-Runtime.exe from that folder.",
             path.display()
         )
     };
@@ -1423,7 +1423,7 @@ fn check_shader_replace(config: &Config, root: &Path) -> Check {
             "shaders",
             title,
             Status::Bad,
-            "Missing shader-replace folder next to tequila.exe. Extract the full tequila-win64.zip archive (including shader-replace) into one folder.",
+            "Missing shader-replace folder next to NightShift-Runtime.exe. Extract the full NightShift-win64.zip archive (including shader-replace) into one folder.",
         );
     };
     // An explicit override can be a deliberately partial custom pack.
@@ -1463,7 +1463,7 @@ fn check_shader_replace(config: &Config, root: &Path) -> Check {
             "shaders",
             title,
             Status::Bad,
-            "The shader-replace folder has no NightShift shader files. Re-extract shader-replace from tequila-win64.zip.",
+            "The shader-replace folder has no NightShift shader files. Re-extract shader-replace from NightShift-win64.zip.",
         );
     }
     if bundled && !audit.is_source_tree && !audit.missing.is_empty() {
@@ -1659,7 +1659,7 @@ pub fn apply(id: &str, config: &Config, root: &Path) -> Result<String> {
                     bail!("Windows refused the GPU preference.");
                 }
             }
-            Ok("tequila.exe now runs on the High performance GPU.".into())
+            Ok("NightShift-Runtime.exe now runs on the High performance GPU.".into())
         }
         "shaders" => {
             let dir = resolve_shader_replace_dir(config, root)
@@ -2134,8 +2134,8 @@ mod tests {
         let text = "\r\nHKEY_LOCAL_MACHINE\\SYSTEM\\...\\GraphicsDrivers\r\n    HwSchMode    REG_DWORD    0x2\r\n\r\n";
         assert_eq!(parse_reg_value(text, "HwSchMode").as_deref(), Some("0x2"));
         assert_eq!(dword("0x2"), Some(2));
-        let text = "    F:\\Games\\tequila.exe    REG_SZ    GpuPreference=2;\r\n";
-        assert_eq!(parse_reg_value(text, "F:\\Games\\tequila.exe").as_deref(), Some("GpuPreference=2;"));
+        let text = "    F:\\Games\\NightShift-Runtime.exe    REG_SZ    GpuPreference=2;\r\n";
+        assert_eq!(parse_reg_value(text, "F:\\Games\\NightShift-Runtime.exe").as_deref(), Some("GpuPreference=2;"));
     }
 
     #[test]
@@ -2177,7 +2177,7 @@ mod tests {
         let missing = dir.join(SIDECARS[0].0);
         fs::write(missing.with_extension("dxil"), b"fixture").unwrap();
         let mut cfg = Config::default();
-        cfg.paths.larp_exe = root.path().join("tequila.exe");
+        cfg.paths.larp_exe = root.path().join("NightShift-Runtime.exe");
         fs::write(
             &cfg.paths.larp_exe,
             b"MZ...TEQUILA-BUILD-ID:000000abcdef-20260101000000;",
@@ -2188,9 +2188,9 @@ mod tests {
         assert_eq!(check.status, Status::Warn);
         assert!(check.detail.contains(&cfg.paths.larp_exe.display().to_string()));
         assert!(check.detail.contains("is from an older or different release"));
-        assert!(check.detail.contains("tequila-win64.zip"));
+        assert!(check.detail.contains("NightShift-win64.zip"));
         assert!(check.detail.contains("including shader-replace/"));
-        assert!(check.detail.contains("select the matching tequila.exe"));
+        assert!(check.detail.contains("select the matching NightShift-Runtime.exe"));
         assert!(!missing.exists());
     }
 

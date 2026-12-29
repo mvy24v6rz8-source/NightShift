@@ -1,3 +1,7 @@
+## NightShift 3.0.0
+
+NightShift-win64.zip is the user download. Keep the older asset too for migration. See the [release guide](RELEASING.md) before packaging.
+
 ## NightShift 2.1.2
 
 Use the [root changelog](../../CHANGELOG.md) and the [release guide](RELEASING.md). The runtime overlay image is now packaged separately from the pinned source archive. Older notes below reflect earlier versions.

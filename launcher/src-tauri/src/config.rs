@@ -404,6 +404,8 @@ impl Config {
             .filter(|dir| !dir.as_os_str().is_empty())
             .flat_map(|dir| {
                 [
+                    dir.join("NightShift-Runtime.exe"),
+                    dir.join("bin").join("NightShift-Runtime.exe"),
                     dir.join("tequila.exe"),
                     dir.join("bin").join("tequila.exe"),
                     dir.join("vodka.exe"),
@@ -462,7 +464,7 @@ impl Config {
                     )
                 {
                     eprintln!(
-                        "launcher: the saved tequila.exe is from another release; using the one beside this launcher ({})",
+                        "launcher: the saved NightShift runtime is from another release; using the one beside this launcher ({})",
                         config.paths.larp_exe.display()
                     );
                     dirty = true;
@@ -923,11 +925,11 @@ pub fn validate_path(key: &str, path: &Path) -> Result<()> {
                     && path
                         .extension()
                         .is_some_and(|ext| ext.eq_ignore_ascii_case("exe")),
-                "Select the NightShift executable (tequila.exe)"
+                "Select NightShift-Runtime.exe"
             );
             ensure!(
                 !is_launcher_exe(path),
-                "That is the launcher itself. Select tequila.exe instead."
+                "That is the launcher itself. Select NightShift-Runtime.exe instead."
             );
         }
         "dataDir" => {
@@ -958,7 +960,20 @@ pub fn validate_path(key: &str, path: &Path) -> Result<()> {
     Ok(())
 }
 
+fn runtime_at(dir: &Path) -> PathBuf {
+    let new = dir.join("NightShift-Runtime.exe");
+    if new.is_file() { new } else { dir.join("tequila.exe") }
+}
+
 pub fn migrate_core_exe(paths: &mut Paths, beside: Option<&Path>) -> bool {
+    if paths.larp_exe.file_name().is_some_and(|n| n.eq_ignore_ascii_case("tequila.exe"))
+        && let Some(dir) = beside
+        && paths.larp_exe.parent() == Some(dir)
+        && dir.join("NightShift-Runtime.exe").is_file()
+    {
+        paths.larp_exe = dir.join("NightShift-Runtime.exe");
+        return true;
+    }
     let is_legacy_name = paths
         .larp_exe
         .file_name()
@@ -967,7 +982,7 @@ pub fn migrate_core_exe(paths: &mut Paths, beside: Option<&Path>) -> bool {
     if is_legacy_name
         && let Some(parent) = paths.larp_exe.parent()
     {
-        let sibling = parent.join("tequila.exe");
+        let sibling = runtime_at(parent);
         if sibling.is_file() {
             paths.larp_exe = sibling;
             return true;
@@ -976,7 +991,7 @@ pub fn migrate_core_exe(paths: &mut Paths, beside: Option<&Path>) -> bool {
     if (paths.larp_exe.as_os_str().is_empty() || !paths.larp_exe.is_file())
         && let Some(dir) = beside
     {
-        let beside_tequila = dir.join("tequila.exe");
+        let beside_tequila = runtime_at(dir);
         if beside_tequila.is_file() {
             paths.larp_exe = beside_tequila;
             return true;
@@ -996,7 +1011,7 @@ pub fn follow_matching_engine(
     own_id: &str,
     read_id: impl Fn(&Path) -> Option<String>,
 ) -> bool {
-    let candidate = beside.join("tequila.exe");
+    let candidate = runtime_at(beside);
     if !candidate.is_file() || paths.larp_exe == candidate {
         return false;
     }

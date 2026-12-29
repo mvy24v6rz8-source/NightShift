@@ -520,6 +520,8 @@ jobs:
           $ErrorActionPreference = 'Stop'
           pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-release.ps1 -AllowDirty -SkipBuild -SkipInstaller -BuildId $env:BUILD_ID
 
+          ./scripts/package-nightshift.ps1 -Dist dist
+
       - name: Package verified NightShift runtime and new launcher
         if: inputs.reuse_runtime
         shell: pwsh
@@ -551,7 +553,8 @@ jobs:
             Set-Content -Path $notesFile -Value "NightShift $tag. What changed is in CHANGELOG.md." -Encoding UTF8
           }
 
-          $zip = 'dist\tequila-win64.zip'
+          $zip = 'dist\NightShift-win64.zip'
+          $legacy = 'dist\tequila-win64.zip'
           $sums = 'dist\SHA256SUMS.txt'
           if (-not (Test-Path $zip) -or -not (Test-Path $sums)) {
             throw "Missing release artifacts in dist\."
@@ -561,5 +564,5 @@ jobs:
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) { throw "There is a release $tag already. Choose the next version." }
           $kind = if ($tag.Contains('-')) { '--prerelease' } else { '--latest' }
-          gh release create $tag $zip $sums --target $env:COMMIT_SHA --title $tag --notes-file $notesFile $kind
+          gh release create $tag $zip $legacy $sums --target $env:COMMIT_SHA --title $tag --notes-file $notesFile $kind
           if ($LASTEXITCODE -ne 0) { throw "gh release create failed with exit code $LASTEXITCODE." }

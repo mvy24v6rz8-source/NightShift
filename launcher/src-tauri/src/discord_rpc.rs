@@ -400,13 +400,13 @@ fn build_launcher_presence(
     match active_job {
         Some((process::Kind::Shaders, started_at)) => PresencePayload {
             details: "Preparing shaders".into(),
-            state: "Tequila Launcher".into(),
+            state: "NightShift Launcher".into(),
             started_at,
             pid,
         },
         Some((process::Kind::Profile, started_at)) => PresencePayload {
             details: "Configuring GPU profile".into(),
-            state: "Tequila Launcher".into(),
+            state: "NightShift Launcher".into(),
             started_at,
             pid,
         },

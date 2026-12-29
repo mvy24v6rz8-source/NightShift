@@ -6,7 +6,7 @@
 //! - `scripts\`, `plugins\`, `packages\`: what a mod loader reads. A lone `.luau` or
 //!   `.lua` file is a script.
 //!
-//! Nothing can go anywhere else, so neither Tequila's own files nor the game's
+//! Nothing can go anywhere else, so neither NightShift's own files nor the game's
 //! are within reach. Everything is checked before anything is written.
 
 use std::{
@@ -58,12 +58,12 @@ pub fn unpack(path: &Path, name: &str) -> Result<Unpacked> {
         un7z(path, name, &mut budget)?
     } else if start.starts_with(b"Rar!") {
         bail!(
-            "{name} is a .rar archive, which Tequila cannot open. Extract it with another program, then add the folder on the Mods page"
+            "{name} is a .rar archive, which NightShift cannot open. Extract it with another program, then add the folder on the Mods page"
         );
     } else {
         ensure!(
             mod_kind(Path::new(name)).is_some() || has_extension(name, SCRIPTS),
-            "{name} is not an archive or a mod that Tequila can install"
+            "{name} is not an archive or a mod that NightShift can install"
         );
         let rel = safe_path(name).with_context(|| format!("{name} cannot be installed"))?;
         let mut unpacked = arrange(
@@ -250,7 +250,7 @@ fn arrange(name: &str, files: Vec<Item>) -> Result<Unpacked> {
 }
 
 fn nothing_in(name: &str) -> anyhow::Error {
-    anyhow!("{name} holds nothing that Tequila can install (no .dll, .asi or .luau file)")
+    anyhow!("{name} holds nothing that NightShift can install (no .dll, .asi or .luau file)")
 }
 
 /// A package made to be unpacked beside `tequila.exe`: each folder to its place.
@@ -317,7 +317,7 @@ fn split(
             let first = item.rel.split('/').next().unwrap_or_default();
             ensure!(
                 !is_reserved(first),
-                "{name}: Tequila uses the name mods/{first} itself"
+                "{name}: NightShift uses the name mods/{first} itself"
             );
             plan.files.push(item);
         }
@@ -395,7 +395,7 @@ pub fn check_place(rel: &str) -> Result<()> {
     );
     ensure!(
         folder != "mods" || !is_reserved(inside.split('/').next().unwrap_or_default()),
-        "Tequila uses the name {rel} itself"
+        "NightShift uses the name {rel} itself"
     );
     Ok(())
 }

@@ -1,5 +1,13 @@
 # NightShift changelog
 
+## 3.0.0 — NightShift filenames and automatic upgrades
+
+Shader files and pipeline inputs are unchanged. NightShift keeps the same build ID and cache folders. Windows and your GPU driver may treat the renamed executable as a new program, so the first launch may compile shaders again.
+
+- **New installations** should download **NightShift-win64.zip**. Open **NightShift.exe**. The game runtime is now NightShift-Runtime.exe. The Native folder ships NightShift-Native.exe and NightShift-Native.dll.
+- **Existing installations** can use **Check for Updates** with the game closed. A second ZIP named tequila-win64.zip lets older updaters reach 3.0.0. The new launcher migrates the verified runtime files and follows the new path while retaining settings, mods and caches. Update any shortcut that still targets the retired launcher to NightShift.exe.
+- **Compatibility** keeps Tequila credits, profile imports and certain internal Native filenames. If you use third-party tools or per-game driver profiles that target the old process name, point them to NightShift-Runtime.exe. Check your mods before playing.
+
 ## 2.1.2 — NightShift in the game overlay
 
 Shaders and pipelines are unchanged. The runtime keeps the NightShift 1.1.0 build ID, executable names and cache locations.
