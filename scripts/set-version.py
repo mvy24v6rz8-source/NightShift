@@ -21,11 +21,10 @@ def change(name, pattern, most=None):
 
 OLD = re.search(r'^version = "(.+?)"', pathlib.Path("Cargo.toml").read_text("utf-8"), re.M)[1]
 old = re.escape(OLD)
-for name in ("Cargo.toml", "launcher/src-tauri/Cargo.toml", "native/crates/tequila-overlay/Cargo.toml"):
+for name in ("Cargo.toml", "native/crates/tequila-overlay/Cargo.toml"):
     change(name, rf'^(version = "){old}(")', 1)
-for name in ("launcher/package.json", "launcher/src-tauri/tauri.conf.json"):
-    change(name, rf'^(\s*"version": "){old}(")', 1)
+# The launcher already carries the NightShift version, checked before the build.
 # Our own packages alone: one from a registry has a source, and may well have the same number.
-for name in ("Cargo.lock", "launcher/src-tauri/Cargo.lock", "native/Cargo.lock"):
+for name in ("Cargo.lock", "native/Cargo.lock"):
     change(name, rf'^(name = "[^"]+"\r?\nversion = "){old}("\r?\n(?!source))')
-change("CHANGELOG.md", rf"\A([\s\S]*?^## v?){old}((?=\s))", 1)
+pathlib.Path("CHANGELOG.md").write_bytes(pathlib.Path("docs/nightshift/CHANGELOG.md").read_bytes())

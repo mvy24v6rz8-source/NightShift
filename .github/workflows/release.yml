@@ -1,4 +1,4 @@
-# Builds a release of Tequila and puts it on this repository's Releases page. It runs only when somebody starts it:
+# Builds a release of NightShift and puts it on this repository's Releases page. It runs only when somebody starts it:
 # Actions, "Release Windows x64", Run workflow, choose the branch, type the version. It never runs by itself, on a push or a tag.
 name: Release Windows x64
 
@@ -6,9 +6,13 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version, e.g. 0.8.0-rc2 or 0.8.0 (the tag becomes v0.8.0-rc2)'
+        description: 'Version, e.g. 2.0.0 (must match launcher/package.json)'
         required: true
         type: string
+      reuse_runtime:
+        description: 'Use the exact NightShift 1.1.0 runtime and shaders (required for launcher updates)'
+        type: boolean
+        default: true
       lto:
         description: 'fat: as every published build. thin: much faster, for a try only'
         required: false
@@ -33,11 +37,23 @@ jobs:
       build_id: ${{ steps.meta.outputs.build_id }}
       lto: ${{ steps.meta.outputs.lto }}
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify NightShift version and protected runtime
+        working-directory: launcher
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          node -e "if (require('./package.json').version !== process.env.RELEASE_VERSION.replace(/^v/, '')) process.exit(1)"
+          npm test
       - name: Compute release metadata
         id: meta
         shell: bash
         env:
           INPUT_VERSION: ${{ inputs.version }}
+          REUSE_RUNTIME: ${{ inputs.reuse_runtime }}
           INPUT_LTO: ${{ inputs.lto }}
           COMMIT_SHA: ${{ github.sha }}
         run: |
@@ -49,11 +65,16 @@ jobs:
           fi
           {
             echo "tag=v$version"
-            echo "build_id=${COMMIT_SHA:0:12}-$(date -u +%Y%m%d%H%M%S)"
+            if [[ "$REUSE_RUNTIME" == "true" ]]; then
+              echo "build_id=b6c340285d92-20261229045859"
+            else
+              echo "build_id=${COMMIT_SHA:0:12}-$(date -u +%Y%m%d%H%M%S)"
+            fi
             echo "lto=${INPUT_LTO:-fat}"
           } >> "$GITHUB_OUTPUT"
 
   build-native:
+    if: ${{ !inputs.reuse_runtime }}
     needs: prepare
     runs-on: windows-latest
     steps:
@@ -61,6 +82,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set the version
+        if: ${{ !inputs.reuse_runtime }}
         shell: bash
         env:
           RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
@@ -178,6 +200,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set the version
+        if: ${{ !inputs.reuse_runtime }}
         shell: bash
         env:
           RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
@@ -220,8 +243,6 @@ jobs:
         shell: pwsh
         env:
           BUILD_ID: ${{ needs.prepare.outputs.build_id }}
-          # NightShift: the update button asks this repository alone (launcher/src-tauri/src/updater.rs, PINNED_REPO).
-          TEQUILA_UPDATE_REPO: ${{ github.repository }}
         run: |
           $ErrorActionPreference = 'Stop'
           $repo = (Get-Item -LiteralPath $env:GITHUB_WORKSPACE).FullName
@@ -274,6 +295,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set the version
+        if: ${{ !inputs.reuse_runtime }}
         shell: bash
         env:
           RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
@@ -317,6 +339,7 @@ jobs:
           }
 
       - name: Download native binaries
+        if: ${{ !inputs.reuse_runtime }}
         uses: actions/download-artifact@v4
         with:
           name: native-bin
@@ -441,6 +464,9 @@ jobs:
             D3D12
 
   package-and-release:
+    if: >-
+      always() && !cancelled() && needs.prepare.result == 'success' && needs.build-launcher.result == 'success' &&
+      (inputs.reuse_runtime || (needs.build-native.result == 'success' && needs.build-classic.result == 'success'))
     needs: [prepare, build-native, build-classic, build-launcher]
     runs-on: windows-latest
     steps:
@@ -448,6 +474,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set the version
+        if: ${{ !inputs.reuse_runtime }}
         shell: bash
         env:
           RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
@@ -455,6 +482,7 @@ jobs:
           python scripts/set-version.py "$RELEASE_TAG"
 
       - name: Download native binaries
+        if: ${{ !inputs.reuse_runtime }}
         uses: actions/download-artifact@v4
         with:
           name: native-bin
@@ -467,12 +495,14 @@ jobs:
           path: target/launcher/release
 
       - name: Download classic binaries, shaders, and Agility SDK
+        if: ${{ !inputs.reuse_runtime }}
         uses: actions/download-artifact@v4
         with:
           name: classic-bin
           path: .
 
       - name: Refresh shader output timestamps
+        if: ${{ !inputs.reuse_runtime }}
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -482,12 +512,20 @@ jobs:
           }
 
       - name: Package portable Windows x64 release
+        if: ${{ !inputs.reuse_runtime }}
         shell: pwsh
         env:
           BUILD_ID: ${{ needs.prepare.outputs.build_id }}
         run: |
           $ErrorActionPreference = 'Stop'
           pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-release.ps1 -AllowDirty -SkipBuild -SkipInstaller -BuildId $env:BUILD_ID
+
+      - name: Package verified NightShift runtime and new launcher
+        if: inputs.reuse_runtime
+        shell: pwsh
+        run: |
+          Invoke-WebRequest 'https://github.com/mvy24v6rz8-source/NightShift/releases/download/v1.1.0/tequila-win64.zip' -OutFile runtime.zip
+          ./scripts/package-launcher.ps1 -Archive runtime.zip -Launcher target/launcher/release/tequila-launcher.exe
 
       - name: Publish GitHub Release
         shell: pwsh
@@ -503,7 +541,6 @@ jobs:
           }
 
           # NightShift: the notes are this version's section of NightShift's own changelog
-          # (CHANGELOG.md is Tequila's, and set-version.py only renumbers its newest section).
           $notesFile = Join-Path $env:RUNNER_TEMP 'release-notes.md'
           $changelog = Get-Content -Raw 'docs/nightshift/CHANGELOG.md'
           $escaped = [regex]::Escape($tag.Substring(1))

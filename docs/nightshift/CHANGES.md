@@ -1,14 +1,20 @@
 # What NightShift changes
 
-Every file NightShift adds or edits relative to Tequila, so that official releases can be merged in without surprises.
-The version number is not in this list: the manifests keep Tequila's number, and the release workflow writes NightShift's number at build time.
+## Independent maintenance since 2.0.0
+
+- The launcher manifests and locks carry the NightShift version. The original runtime remains protected by the engine lock.
+- The Rust updater and main command use one stable feed. The old preference is retained only for profile compatibility. The frontend removes the switch and credits the base. Identity, package and cache tests cover the change. Five process.rs tests now create the required temporary shader fixture.
+- The release workflow defaults to scripts/package-launcher.ps1 for verified runtime reuse. scripts/set-version.py handles engine stamping for full builds. The former external mirror publisher is retired.
+- README, attribution, Discord configuration documentation, handoff and release policy reflect independent development.
+
+## Original differences from Tequila
 
 ## Edited Tequila files
 
 | File | What changed | Why |
 |---|---|---|
 | `launcher/src-tauri/tauri.conf.json` | Product name, window title and identifier | Own name; own app data folder |
-| `.github/workflows/release.yml` | `TEQUILA_UPDATE_REPO` set on the launcher build step; release notes taken from `docs/nightshift/CHANGELOG.md` | The update button asks the fork alone; each release says what NightShift changed |
+| `.github/workflows/release.yml` | Protected tree checks and runtime reuse; release notes taken from `docs/nightshift/CHANGELOG.md` | The update button asks the fork alone; each release says what NightShift changed |
 | `launcher/src/main.ts` | Three "TEQUILA" strings on the Play page; imports; a `MyPC` entry in `TABS`, the page title, the subtitle and `renderPane`; `myPcContext()`; the start tab in `refreshReady`; `mayPlayAfterChecks()` and one line in `launchProcess`; My PC re-drawn from `selectTab`, `refreshSettings` and the `process-status` listener; the About line and the four update-banner strings | Name shown to the owner; hooks for the My PC tab |
 | `launcher/src/types.ts` | `'MyPC'` added to `Tab` | The new tab |
 | `launcher/src-tauri/src/main.rs` | One `mod` line and one command in the handler list | Registers `display_info` |

@@ -1,3 +1,7 @@
+# NightShift credits
+
+NightShift is maintained independently and derives from [Tequila v0.8.2](https://github.com/recompdev/tequila), by recompdev, Xmarc and contributors. The original credits follow.
+
 # Third-Party & Upstream Attribution
 
 Tequila is free and open-source software distributed under the GNU General Public License v3.0 or later ([LICENSE](LICENSE)).

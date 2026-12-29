@@ -15,7 +15,7 @@ In priority order:
 3. **Server-side remote config (HTTPS JSON)** — fetched from:
    - `discord.configUrl` in `launcher-config.json`, or
    - `TEQUILA_DISCORD_CONFIG_URL` (compile-time override), or
-   - `https://raw.githubusercontent.com/<TEQUILA_UPDATE_REPO>/main/discord-rpc.json` (defaults to `recompdev/tequila`).
+   - `https://raw.githubusercontent.com/mvy24v6rz8-source/NightShift/main/discord-rpc.json`.
 
 The fetched JSON is cached locally at `<launcher-data>/discord-rpc-cache.json` so offline launches keep working. The launcher checks at most once every 30 minutes, enforces `https://` (including across redirects), times out after 5 seconds, and caps the response at 64 KiB.
 

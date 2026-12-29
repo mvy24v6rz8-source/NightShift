@@ -1,4 +1,13 @@
-# NightShift handoff
+# NightShift 2.0.0 handoff
+
+Maintain NightShift independently. Tequila v0.8.2 is credited as the historical base. The old upstream merge requirement is retired. Follow RELEASING.md for runtime reuse, launcher versions and release checks. The updater is pinned in source to mvy24v6rz8-source/NightShift. No game settings or caches should be changed during development.
+
+The desktop 1.1.0 installation contained both launcher names. The Windows display reader returned AW2726DM at 2560×1440 240 Hz primary and 27G50F at 1920×1080 144 Hz. Both checks passed. All 58 JavaScript tests and 476 regular Rust tests passed. The separate archive upgrade test passed, including the cache, backup and rollback checks. The release was built locally with the frozen NightShift runtime. Actual game startup after updating still needs observation.
+
+## Archived handoff through 1.1.0
+
+The following record is historical. Current release instructions above supersede it.
+
 
 Written 2026-12-29 for an assistant picking this project up with no earlier context. Everything here is also backed
 by files in the repository; where this page and the repository disagree, the repository is right.

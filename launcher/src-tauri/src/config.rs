@@ -190,8 +190,7 @@ pub struct LaunchOptions {
     pub frame_cap: String,
     /// The Debug tab's text ([`crate::debug_vars`]), one variable to a line.
     pub debug_vars: String,
-    /// Updates may also be the dev and release-candidate builds of [`crate::updater::DEV_REPO`]. On by default,
-    /// also for files from before the option. Off: that repository is not asked at all.
+    /// Retained for profile round trips. NightShift ignores this legacy setting.
     pub allow_dev_updates: bool,
 }
 

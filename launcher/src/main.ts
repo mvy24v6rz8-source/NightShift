@@ -197,8 +197,6 @@ let runtimeLoading = false
 let runtimeProgress: RuntimeProgress | undefined
 let updateInfo: UpdateInfo | undefined
 let updateChecking = false
-/** "Allow dev updates" was switched during a check: its answer is dropped, and asked for again. */
-let updateOutdated = false
 let updateInstalling = false
 let updateProgress: UpdateProgress | undefined
 let updateDismissed = false
@@ -1082,7 +1080,7 @@ function getTopbarSubtitle(): string {
       return 'The parts NightShift found, and a tuning made for them. Nothing changes until you press Apply.'
     case 'Play':
       return ready
-        ? `NightShift v${boot?.appVersion ?? ''} · based on ${BASED_ON} · Quick settings save automatically and apply when the game starts.`
+        ? `NightShift v${boot?.appVersion ?? ''} · Quick settings save automatically and apply when the game starts.`
         : 'Two steps: point NightShift at the game and at tequila.exe. Everything else is set up for you.'
     case 'Setup':
       return 'Checks your PC for the usual causes of crashes and low FPS, and fixes them in one click.'
@@ -3046,7 +3044,7 @@ function renderAbout(): string {
         <p class="about-line"><span data-no-i18n>NightShift v${esc(boot?.appVersion || packageVersion)} · based on ${esc(BASED_ON)}</span>
           <button type="button" class="link-btn about-replay" data-action="replay-intro">Replay intro</button></p>
         <div class="about-credits">${credits}</div>
-        <p class="about-credit" data-no-i18n>NightShift is a personal fork of Tequila (https://github.com/recompdev/tequila), which is a fork of VK. Licensed under GPL-3.0-or-later. ATTRIBUTION.md lists every author, version and library.</p>
+        <p class="about-credit" data-no-i18n>NightShift is independently maintained. It began as a fork of Tequila v0.8.2 (https://github.com/recompdev/tequila), which is a fork of VK. Licensed under GPL-3.0-or-later. ATTRIBUTION.md lists every author, version and library.</p>
       </div>`
 }
 
@@ -4494,7 +4492,6 @@ function setLaunchOptionValue(key: keyof LaunchOptions, value: string | boolean 
   void saveConfig(`${label}: ${valStr}`).catch(() => undefined)
   refreshSettingsViewPreservingFocus()
   if (key === 'engine') void refreshMfgStatus()
-  if (key === 'allowDevUpdates') recheckUpdates()
   if (key.startsWith('troph') && tab === 'Trophies') trophiesPage.changed(key)
   if (key === 'resolution' || key === 'console') scheduleSetupRefresh()
 }
@@ -5870,7 +5867,7 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
 }
 
 /* ============================================================================
- * Auto-Updater (GitHub Releases, git.gtahub.st mirror)
+ * Auto-Updater (NightShift stable releases)
  * ============================================================================ */
 
 function drawUpdateUi(): void {
@@ -5951,10 +5948,7 @@ async function checkForUpdates(manual: boolean): Promise<void> {
   updateChecking = true
   drawUpdateUi()
   try {
-    // (The check reads "Allow dev updates" from the saved file.)
-    await configQueue
     const info = await invoke<UpdateInfo>('check_update')
-    if (updateOutdated) return
     updateInfo = info
     if (info.updateAvailable) {
       updateDismissed = false
@@ -5962,24 +5956,11 @@ async function checkForUpdates(manual: boolean): Promise<void> {
       setNotice(`NightShift v${info.currentVersion} is up to date.`)
     }
   } catch (error) {
-    if (manual && !updateOutdated) setNotice(error, true)
+    if (manual) setNotice(error, true)
   } finally {
     updateChecking = false
     drawUpdateUi()
-    if (updateOutdated) {
-      updateOutdated = false
-      void checkForUpdates(manual)
-    }
   }
-}
-
-/** Another choice of where updates come from: what was found with the one before is no longer on offer. */
-function recheckUpdates(): void {
-  updateInfo = undefined
-  updateDismissed = false
-  updateOutdated = updateChecking
-  drawUpdateUi()
-  void checkForUpdates(false)
 }
 
 async function installUpdate(): Promise<void> {
@@ -6566,7 +6547,7 @@ function mountShell(): void {
           <button type="button" class="top-fluxer-btn" data-action="open-link" data-link="fluxer" title="Fluxer Community — fluxer.gg/bRXXJq3X">
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span>Fluxer</span>
           </button>
-          <button type="button" class="top-bmc-btn" data-action="open-link" data-link="bmc" title="Buy Me a Coffee — buymeacoffee.com/recompdev">
+          <button type="button" class="top-bmc-btn" data-action="open-link" data-link="bmc" title="Support the original Tequila developers — buymeacoffee.com/recompdev">
             ${icons.kofi}<span>Buy me a coffee</span>
           </button>
           <button type="button" class="top-ver-btn" id="rail-update-btn" data-action="check-update" title="Check for NightShift updates">

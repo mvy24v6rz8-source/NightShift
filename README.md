@@ -1,8 +1,17 @@
-> **NightShift** is a personal fork of [recompdev/tequila](https://github.com/recompdev/tequila) v0.8.2: the same runtime with a launcher tuned to one PC.
-> It is free and open-source under GPL-3.0-or-later like Tequila. Who made what is in [ATTRIBUTION.md](ATTRIBUTION.md); what NightShift changes is in [docs/nightshift/CHANGES.md](docs/nightshift/CHANGES.md).
-> No game files and no proprietary NVIDIA/AMD/Intel runtime files are distributed here. Everything below is Tequila's own README.
+# NightShift
 
-# Tequila
+NightShift is an independently maintained Windows launcher and runtime. It began with [Tequila v0.8.2](https://github.com/recompdev/tequila), by recompdev, Xmarc and contributors. Their work and earlier projects are credited in [ATTRIBUTION.md](ATTRIBUTION.md). NightShift remains GPL-3.0-or-later.
+
+[Download NightShift](https://github.com/mvy24v6rz8-source/NightShift/releases/latest) · [Source and release notes](https://github.com/mvy24v6rz8-source/NightShift/tree/main/docs/nightshift)
+
+Open **NightShift.exe**. Existing installations can use Check for Updates. The launcher checks stable NightShift releases only. Keep your installation in place for cache reuse. The archive, game executable and compatibility launcher retain their original filenames for existing installations.
+
+NightShift 2.0.0 uses the exact runtime, shader files and pipeline inputs shipped in NightShift 1.1.0. No game files or proprietary NVIDIA, AMD or Intel runtime files are included.
+
+## Original Tequila documentation
+
+The historical instructions below describe the original base. For NightShift updates use the links above.
+
 
 **[💬 Join Tequila on Fluxer](https://fluxer.gg/bRXXJq3X)** · **[☕ Support on Buy Me a Coffee](https://buymeacoffee.com/recompdev)**
 

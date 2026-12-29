@@ -9,7 +9,7 @@ An update must not make the owner's PC prepare shaders or pipelines again.
 What the code shows (read, not run): the classic shader pack is checked by the content of its files, the pipeline
 blobs are filed by graphics card and driver, and neither is keyed by NightShift's version or build number. So a
 release that changes no engine or shader file leaves them valid. The native program (`native\tequila.exe`) is
-stamped with the build and is made again after any update, as it is after every official Tequila update.
+stamped with the build and can be regenerated when that build ID changes. Launcher-only updates retain the ID.
 
 How it is kept:
 
@@ -22,18 +22,17 @@ How it is kept:
   and the launcher's cache lives under the identifier.
 - Every changelog entry starts by saying whether shaders and pipelines are unchanged.
 
-## Rule 2: Tequila's updates are included
+## Independent releases from 2.0.0
 
-When recompdev/tequila publishes a release:
+There is no required upstream merge. Tequila v0.8.2 is the historical base. Review any external contribution for provenance, licensing, compatibility and performance. Preserve attribution. Stop for owner review before any change that may require shader or pipeline preparation.
 
-1. `git remote add upstream https://github.com/recompdev/tequila.git` (once), `git fetch upstream --tags`.
-2. Merge the release tag into a branch. Conflicts are expected only in the files listed in `CHANGES.md`.
-3. Read Tequila's changelog for that release. If it says shaders are rebuilt or converted again, Rule 1 cannot be
-   kept for that release: tell the owner before publishing and let him choose when to take it.
-4. Set `BASED_ON` in `launcher/src/nightshift/tune.js` and its test, run
-   `node launcher/tests/engine-lock.mjs --write "Tequila vX.Y.Z"`, and add a changelog entry.
-5. `cd launcher && npm test && npx tsc --noEmit && npx vite build`, then run the workflow "Release Windows x64"
-   from `main` with the next NightShift version (no dash in it) and `lto: fat`.
+1. Update the NightShift version in the launcher package, npm lock, Tauri configuration, launcher Cargo manifest and corresponding launcher lock entry. Add release notes to docs/nightshift/CHANGELOG.md. Keep engine source versions unchanged for launcher releases.
+2. Run npm ci, npm test and npm run build in launcher. Run cargo test --release --locked in launcher/src-tauri. Check the protected Git trees and the working tree before publishing.
+3. Use Release Windows x64 on main, with the stable version and reuse_runtime enabled. This packages the launcher with the checksum-pinned NightShift v1.1.0 archive. The launcher uses that archive's runtime build ID. The packaging script checks each entry. Never regenerate the lock to bypass a failure.
+4. For local packaging set TEQUILA_BUILD_ID to b6c340285d92-20261229045859 before cargo build --release --locked. From the root run scripts/package-launcher.ps1 with -Archive pointing to the official NightShift v1.1.0 ZIP and -Launcher pointing to the new executable. Set TEQUILA_TEST_ZIP to the resulting absolute archive path and run cargo test --release --locked a_built_package_updates_an_older_install -- --ignored from launcher/src-tauri.
+5. Publish the verified tequila-win64.zip and SHA256SUMS.txt together. Check the latest release endpoint and compare the published checksum.
+
+Full runtime builds are a separate decision. Record a performance baseline and cache assessment before changing the engine. The overlay reports the runtime version when it is reused.
 
 ## Names (decided 2026-12-28)
 

@@ -2854,6 +2854,7 @@ mod tests {
     fn a_dlss_int8_installed_by_hand_keeps_the_mfg_unlocker_out() {
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path().join("launcher");
+        shader_fixture(&root);
         let game = temp.path().join("game");
         fs::create_dir_all(&game).unwrap();
         fs::write(game.join(GAME_EXE), b"exe").unwrap();
@@ -2954,6 +2955,7 @@ mod tests {
     fn xemfg_reaches_a_start_only_when_it_is_on_and_everything_is_there() {
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path().join("launcher");
+        shader_fixture(&root);
         let game = temp.path().join("game");
         fs::create_dir_all(&game).unwrap();
         fs::write(game.join(GAME_EXE), b"exe").unwrap();
@@ -3040,6 +3042,7 @@ mod tests {
     fn steady_light_is_told_to_the_native_version_alone() {
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path().join("launcher");
+        shader_fixture(&root);
         let game = temp.path().join("game");
         fs::create_dir_all(&game).unwrap();
         fs::write(game.join(GAME_EXE), b"exe").unwrap();
@@ -3515,6 +3518,7 @@ mod tests {
     fn a_profile_from_0_7_2_leaves_the_controllers_on() {
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path();
+        shader_fixture(root);
         fs::write(root.join(GAME_EXE), b"exe").unwrap();
         // As 0.7.2 wrote them: the speaker was a switch, and there was none for the trigger motors.
         let old = r#"{"launch":{"engine":"native","keyboardMouse":true,"dsTriggers":true,"dsHaptics":true,"dsSpeaker":false,
@@ -3538,6 +3542,7 @@ mod tests {
         use std::ffi::OsStr;
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path();
+        shader_fixture(root);
         fs::write(root.join(GAME_EXE), b"exe").unwrap();
         let mut config = Config::default();
         config.paths.game_dir = root.to_path_buf();

@@ -1,6 +1,14 @@
 # NightShift changelog
 
-NightShift's own changes. What Tequila changed is in [CHANGELOG.md](../../CHANGELOG.md).
+## 2.0.0 — Independent NightShift releases
+
+Shaders and pipelines are unchanged from NightShift 1.1.0. The game executable, native runtime, build ID and shader files are identical. Existing cache locations and settings are preserved.
+
+- NightShift now follows its own release schedule. All launcher builds check only stable releases from this NightShift repository.
+- Removed the unused development update switch. Previous profiles and shortcuts remain compatible.
+- Tequila v0.8.2 remains credited as the original base in About and the project credits.
+
+Use Check for Updates from your current installation. No new game installation is needed.
 
 ## 1.1.0 — based on Tequila v0.8.2
 

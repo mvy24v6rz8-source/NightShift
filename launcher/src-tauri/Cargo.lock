@@ -3857,7 +3857,7 @@ dependencies = [
 
 [[package]]
 name = "tequila-launcher"
-version = "0.8.2"
+version = "2.0.0"
 dependencies = [
  "ammonia",
  "anyhow",

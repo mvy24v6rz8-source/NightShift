@@ -362,42 +362,9 @@ async fn import_runtime(
     .map_err(|error| error.to_string())?
 }
 
-/// "Allow dev updates" as it is saved now.
-fn allow_dev_updates(state: &Launcher) -> bool {
-    let _lock = state.settings_io.lock().unwrap();
-    saved_allow_dev_updates(&state.base)
-}
-
-/// Nothing saved yet: the default. A file that does not read allows nothing, as it may say off.
-fn saved_allow_dev_updates(base: &Path) -> bool {
-    match fs::read(base.join("launcher-config.json")) {
-        Ok(bytes) => Config::parse_saved(&bytes).is_ok_and(|config| config.launch.allow_dev_updates),
-        Err(error) => {
-            error.kind() == std::io::ErrorKind::NotFound && LaunchOptions::default().allow_dev_updates
-        }
-    }
-}
-
-#[test]
-fn dev_updates_are_allowed_unless_switched_off_or_unreadable() {
-    let tmp = tempfile::tempdir().unwrap();
-    assert!(saved_allow_dev_updates(tmp.path()));
-    for (saved, allowed) in [
-        (r#"{}"#, true),
-        (r#"{"launch":{"vsync":true}}"#, true),
-        (r#"{"launch":{"allowDevUpdates":true}}"#, true),
-        (r#"{"launch":{"allowDevUpdates":false}}"#, false),
-        (r#"{"launch":{"allowDevUpdates":fal"#, false),
-    ] {
-        fs::write(tmp.path().join("launcher-config.json"), saved).unwrap();
-        assert_eq!(saved_allow_dev_updates(tmp.path()), allowed, "{saved}");
-    }
-}
-
 #[tauri::command]
-async fn check_update(state: State<'_, Launcher>) -> Reply<updater::UpdateInfo> {
-    let state = state.inner().clone();
-    async_runtime::spawn_blocking(move || reply(updater::check(allow_dev_updates(&state))))
+async fn check_update() -> Reply<updater::UpdateInfo> {
+    async_runtime::spawn_blocking(|| reply(updater::check()))
         .await
         .map_err(|error| error.to_string())?
 }
@@ -423,7 +390,7 @@ async fn install_update(
             if let Some(folder) = native::folder(&larp_exe) {
                 native::stop_later(&folder)?;
             }
-            updater::install_and_restart(&app, &state.base, &larp_exe, allow_dev_updates(&state))
+            updater::install_and_restart(&app, &state.base, &larp_exe)
         })())
     })
     .await

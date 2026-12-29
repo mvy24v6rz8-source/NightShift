@@ -7,3 +7,4 @@ One row per report from the owner: what was reported, what was changed, and the 
 | 2026-12-28 | "Runs fantastic." Asked for the known small issues to be cleaned up | The nine small issues from the 1.0.0 review (see CHANGELOG 1.0.1) | 1.0.1 |
 | 2026-12-28 | Updates must keep shaders and pipelines as they are, and must include Tequila's own updates | Engine lock test and `docs/nightshift/RELEASING.md` | 1.0.1 |
 | 2026-12-28 | "Tequila" still shows everywhere; wants NightShift names, artwork, launcher and EXE | Owner chose: keep `tequila.exe`, rename the rest, logo option B. Text, logo, icon, still intro, `NightShift.exe` | 1.1.0 |
+| 2026-12-29 | Maintain NightShift independently, credit the original base and preserve shaders and pipelines | NightShift-only stable feed and verified reuse of the 1.1.0 runtime | 2.0.0 |

@@ -16,9 +16,19 @@ test('the Tequila base is named', () => {
   assert.equal(BASED_ON, 'Tequila v0.8.2')
 })
 
-test('release build pins the updater to the repository that builds it', () => {
-  const yml = read('../../.github/workflows/release.yml')
-  assert.match(yml, /TEQUILA_UPDATE_REPO:\s*\$\{\{\s*github\.repository\s*\}\}/)
+test('every build uses only NightShift stable releases', () => {
+  const updater = read('../src-tauri/src/updater.rs').split('#[cfg(test)]')[0]
+  assert.ok(updater.includes('pub const REPO: &str = "mvy24v6rz8-source/NightShift";'))
+  assert.doesNotMatch(updater, /recompdev|Ememas07|DEV_REPO|TEQUILA_UPDATE_REPO|gtahub|allow_dev_updates/)
+  assert.doesNotMatch(read('../src/controls.ts'), /allowDevUpdates/)
+  assert.doesNotMatch(read('../src-tauri/src/main.rs'), /allow_dev_updates/)
+  assert.match(read('../../.github/workflows/release.yml'), /npm test/)
+})
+
+test('launcher version matches the latest NightShift notes', () => {
+  const version = JSON.parse(read('../package.json')).version
+  assert.equal(read('../../docs/nightshift/CHANGELOG.md').match(/^## ([0-9.]+)/m)[1], version)
+  assert.ok(read('../src-tauri/Cargo.toml').includes('version = "' + version + '"'))
 })
 
 test('license and attribution are kept', () => {
@@ -44,7 +54,7 @@ test("NightShift's changelog has a section the release step can find", () => {
 
 test('the launcher shows NightShift, except where it really means Tequila', () => {
   // Importing a Tequila profile, the credits and the engine's own log lines keep the name.
-  const keeps = /Tequila runtime|Import|import |[Pp]revious|older|Pick TEQUILA|TEQUILA detected|app\.tequila|'Tequila',|fork of Tequila|TequilaI|refreshTequila|renderTequila|open-tequila|tequila-browse/
+  const keeps = /Tequila runtime|Import|import |[Pp]revious|older|Pick TEQUILA|TEQUILA detected|app\.tequila|'Tequila',|fork of Tequila|original Tequila developers|TequilaI|refreshTequila|renderTequila|open-tequila|tequila-browse/
   const shown = read('../src/main.ts').split('\n').filter(line =>
     /\b(TEQUILA|Tequila)\b(?![_-])/.test(line) && !keeps.test(line) && !/^\s*(\/\/|\*|\/\*)/.test(line))
   assert.deepEqual(shown, [])
