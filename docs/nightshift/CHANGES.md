@@ -1,5 +1,12 @@
 # What NightShift changes
 
+## 2.1.0
+
+- launcher/src/nightshift/insights.ts and profiles.js with declarations, mypc.ts, nightshift.css and main.ts add My PC panels, controller shortcuts, review and undo, live log readings and local capture history.
+- launcher/src-tauri/src/insights.rs reads DXGI, Raw Input, the existing session parser, runtime checks and the 486-entry docs/nightshift/shader-files.sha256 manifest. It can run the optional Intel tool after hash verification. main.rs registers commands and report.rs exposes the native log merger.
+- config.rs and settings.rs back up changed files. The launcher enables the Windows GDI bindings for DXGI output metadata. Package versions and tests follow the launcher release.
+- launcher/tests/nightshift-insights.test.mjs and Rust tests cover the preset values, conflicts, metrics, missing information, cache reference, backups and settings round trips.
+
 ## Independent maintenance since 2.0.0
 
 - The launcher manifests and locks carry the NightShift version. The original runtime remains protected by the engine lock.

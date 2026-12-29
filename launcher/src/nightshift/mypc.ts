@@ -1,6 +1,7 @@
 // NightShift (GPL-3.0-or-later). The My PC tab: the parts of this PC, the two screen checks, and a tuning that
 // shows every change before it is made and can be undone. What to tune is decided in tune.js.
 
+import { renderInsights } from './insights'
 import { invoke } from '@tauri-apps/api/core'
 import { displayChecks, mainDisplayOf, type DisplayFacts } from './displays.js'
 import { latest } from './latest.js'
@@ -20,6 +21,8 @@ import {
 } from './tune.js'
 
 export interface MyPcContext {
+  configuration: object
+  playing: boolean
   hardware: TuneHardware | undefined
   /** The launcher's own options, as saved. */
   launch: object
@@ -240,8 +243,7 @@ export function renderMyPc(host: HTMLElement, context: () => MyPcContext): void 
       context().rerender()
     })
   }
-  host.innerHTML = `
-    <div class="runtimes-stack ns-mypc">
+  renderInsights(host, context, `
       <section class="card" aria-label="This PC">
         <span class="card-title">This PC</span>
         <div class="ns-parts">${partsHtml(ctx)}</div>
@@ -255,8 +257,7 @@ export function renderMyPc(host: HTMLElement, context: () => MyPcContext): void 
         <span class="card-title">Screens</span>
         ${screensHtml()}
         ${ignoredChecks() ? `<div class="ns-actions"><span class="ns-ask">You chose not to be asked about ${ignoredChecks()} check${ignoredChecks() === 1 ? '' : 's'} before Play.</span><button type="button" class="btn sm" data-ns="ask-again"><span>Ask about them again</span></button></div>` : ''}
-      </section>
-    </div>`
+      </section>`)
   host.querySelector('.ns-mypc')?.addEventListener('click', event => {
     const button = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('button[data-ns]')
     if (!button || button.disabled) return

@@ -1,6 +1,6 @@
 # NightShift credits
 
-NightShift is maintained independently and derives from [Tequila v0.8.2](https://github.com/recompdev/tequila), by recompdev, Xmarc and contributors. The original credits follow.
+NightShift is maintained independently and derives from [Tequila v0.8.2](https://github.com/recompdev/tequila), by recompdev, Xmarc and contributors. Optional timing captures use the separately downloaded [Intel PresentMon console application](https://github.com/GameTechDev/PresentMon/releases/tag/v2.6.1) by Intel and contributors. No PresentMon binary is bundled. The original credits follow.
 
 # Third-Party & Upstream Attribution
 

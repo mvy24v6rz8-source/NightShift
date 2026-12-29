@@ -123,7 +123,7 @@ fn kept_settings(text: &str) -> Values {
 
 /// What the native game wrote beside `launcher.log`: of a game that was started without the launcher, or that went on
 /// after the launcher was closed, only its own log tells.
-fn add_native(sessions: &mut Vec<Session>, logs: &[PathBuf]) {
+pub(crate) fn add_native(sessions: &mut Vec<Session>, logs: &[PathBuf]) {
     for path in logs {
         let Some(text) = text_of(path) else { continue };
         let own = Session { play: true, text, ..Session::default() };

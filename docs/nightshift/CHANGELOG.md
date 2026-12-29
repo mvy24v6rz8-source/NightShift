@@ -1,5 +1,16 @@
 # NightShift changelog
 
+## 2.1.0 — Performance, graphics, stability and DualSense
+
+Shaders and pipelines are unchanged. This update reuses the exact NightShift 1.1.0 runtime and build ID used by 2.0.0. It does not clear your caches or change your profiles.
+
+- **My PC → DualSense** previews a PS5 feel preset with strong adaptive triggers, game-driven haptics, dynamic lights and a choice of police radio, all controller audio or a silent speaker. Apply before Play. Use a USB data cable for the first test and leave headphones unplugged from the pad. Police audio plays when the game sends it.
+- **Performance** shows engine samples, VRAM, hitch timings and recent sessions. To compare 2×, 3× and 4×, start Play, return here and capture the same route in each mode. The optional 60-second capture downloads and verifies Intel PresentMon 2.6.1. Use the Windows prompt option if tracing needs permission. Return to the game within ten seconds. NightShift keeps the latest 12 summaries locally. Frame splits are labeled estimated or unavailable where the driver cannot identify generated frames.
+- **Graphics** checks Windows HDR and reported peak brightness, shows DLSS and Ray Reconstruction evidence, and offers reversible HDR10 and DLSS multiplier changes. Review each change before applying it.
+- **Stability** checks shader hashes, cache presence and NVIDIA runtime files. It reports abnormal exits, long frames and likely setting conflicts. Launcher saves keep a previous copy of changed configuration and settings files when writable.
+
+Update in place through Check for Updates. The engine performance settings and controller speaker remain yours to choose.
+
 ## 2.0.0 — Independent NightShift releases
 
 Shaders and pipelines are unchanged from NightShift 1.1.0. The game executable, native runtime, build ID and shader files are identical. Existing cache locations and settings are preserved.

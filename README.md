@@ -6,7 +6,13 @@ NightShift is an independently maintained Windows launcher and runtime. It began
 
 Open **NightShift.exe**. Existing installations can use Check for Updates. The launcher checks stable NightShift releases only. Keep your installation in place for cache reuse. The archive, game executable and compatibility launcher retain their original filenames for existing installations.
 
-NightShift 2.0.0 uses the exact runtime, shader files and pipeline inputs shipped in NightShift 1.1.0. No game files or proprietary NVIDIA, AMD or Intel runtime files are included.
+## My PC in NightShift 2.1
+
+Open **DualSense** to preview a controller preset and choose a speaker route. **Performance** compares local frame captures, **Graphics** offers reversible HDR and frame generation choices, and **Stability** checks the runtime and caches without clearing them.
+
+The optional [Intel PresentMon capture tool](https://github.com/GameTechDev/PresentMon/releases/tag/v2.6.1) downloads from Intel’s repository only when a capture is requested. It is separate from NightShift updates. Its SHA-256 is checked before execution. The raw CSV is temporary. No capture is uploaded. The Windows prompt button requests rights for the tool for one run. See [the capture documentation](https://github.com/GameTechDev/PresentMon/blob/v2.6.1/README-ConsoleApplication.md) for Windows permissions and metrics.
+
+NightShift 2.1.0 uses the exact runtime, shader files and pipeline inputs shipped in NightShift 1.1.0. No game files or proprietary NVIDIA, AMD or Intel runtime files are included.
 
 ## Original Tequila documentation
 

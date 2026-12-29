@@ -17,6 +17,7 @@ mod migrate;
 mod mods;
 mod native;
 mod nightshift_displays;
+mod insights;
 mod pcinfo;
 mod pcsetup;
 #[cfg(windows)]
@@ -1014,6 +1015,8 @@ fn main() {
             bootstrap,
             hardware_info,
             nightshift_displays::display_info,
+            insights::pc_insights,
+            insights::capture_frames,
             audio::audio_outputs,
             check_path,
             read_debug_vars,

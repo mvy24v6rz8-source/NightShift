@@ -932,6 +932,7 @@ pub fn save(data_dir: &Path, changes: &Values) -> Result<Values> {
         after = without_keys(&after, is_legacy_dead);
     }
     if before != after || !path.exists() {
+        crate::insights::backup(&path, after.as_bytes());
         atomic_write(&path, after.as_bytes())?;
     }
     Ok(parse(&after))

@@ -6,6 +6,7 @@ import { open, save } from '@tauri-apps/plugin-dialog'
 // NightShift: its own wordmark (docs/nightshift/art); Tequila's picture stays in the folder, unused.
 import tequilaLogoUrl from './assets/nightshift-logo.png'
 import { BASED_ON } from './nightshift/tune.js'
+import { monitor, resetSession, openDualSense } from './nightshift/insights'
 import { knownDisplays, refreshDisplays, renderMyPc, type MyPcContext } from './nightshift/mypc'
 import { displayChecks } from './nightshift/displays.js'
 import { confirmLaunch } from './nightshift/prelaunch'
@@ -2752,6 +2753,7 @@ function renderKeybindsTab(): string {
 
     <div class="adv-section">
       <h3 class="adv-section-title">Controllers</h3>
+      <button type="button" class="btn sm" data-action="dual-preset"><span>DualSense · PS5 feel &amp; police radio</span></button>
       <div class="flat-rows">${dualsenseFields.map(renderFieldByKey).join('')}</div>
     </div>`
 
@@ -3917,13 +3919,16 @@ function myPcContext(): MyPcContext {
   }
   return {
     hardware,
+    configuration: config,
+    playing: !!process?.active && process.kind === 'play',
     launch: config.launch,
     settings: values,
     busy: gameRuns() || !!process?.active,
     canSave: !!config.paths.dataDir,
-    applyLaunch: patch => {
+    applyLaunch: async patch => {
+      const old = structuredClone(config.launch)
       Object.assign(config.launch, patch)
-      return saveConfig('NightShift tuning')
+      try { await saveConfig('NightShift tuning') } catch (error) { Object.assign(config.launch, old); throw error }
     },
     applySettings: async changes => {
       for (const [key, value] of Object.entries(changes)) {
@@ -3931,7 +3936,10 @@ function myPcContext(): MyPcContext {
         else values[key] = value
         pendingSettingWrites[key] = value
       }
-      if (!(await flushSettingWrites('NightShift tuning'))) throw new Error('settings.ini could not be saved')
+      if (!(await flushSettingWrites('NightShift tuning'))) {
+        await refreshSettings()
+        throw new Error('settings.ini could not be saved')
+      }
     },
     rerender: () => { if (tab === 'MyPC') renderPane() },
   }
@@ -5545,6 +5553,10 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     case 'reload-settings':
       await refreshSettings(true)
       break
+    case 'dual-preset':
+      openDualSense()
+      selectTab('MyPC')
+      break
     case 'reload-bindings':
       capturingBind = null
       await refreshBindings(true)
@@ -6689,6 +6701,7 @@ async function main(): Promise<void> {
       const wasActive = !!process?.active
       const wasStarting = wasActive && process?.message === NATIVE_STARTING
       process = payload
+      if (process.active !== wasActive) resetSession()
       // NightShift: My PC locks its buttons while something runs, and frees them when it ends.
       if (tab === 'MyPC' && process.active !== wasActive) renderPane()
       if (process.kind === 'play') {
@@ -6730,6 +6743,7 @@ async function main(): Promise<void> {
       const currentKind = process?.kind
       let news = false
       const stamped: StoredLogLine[] = payload.map(line => {
+        if (currentKind === 'play') monitor(line.text)
         news = ingestLogMetrics(line) || news
         const looksShader =
           currentKind === 'shaders' ||

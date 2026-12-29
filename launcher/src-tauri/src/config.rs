@@ -574,6 +574,7 @@ impl Config {
         {
             backup_unreadable(&path, &original)?;
         }
+        crate::insights::backup(&path, &bytes);
         settings::atomic_write(&path, &bytes)
     }
 
