@@ -25,5 +25,5 @@ The version number is not in this list: the manifests keep Tequila's number, and
 | `launcher/src-tauri/src/nightshift_displays.rs` | Reads each screen's size and refresh rate from Windows |
 | `launcher/tests/nightshift-tune.test.mjs`, `nightshift-displays.test.mjs` | Tests for the above |
 | `launcher/tests/nightshift-identity.test.mjs` | Name, update source, license kept |
-| `docs/nightshift/CHANGES.md`, `docs/nightshift/ISSUES.md` | This record; the report log |
+| `docs/nightshift/CHANGES.md`, `ISSUES.md`, `CHANGELOG.md` | This record; the report log; NightShift's changelog |
 | `docs/superpowers/` | Design and build plan |
