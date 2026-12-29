@@ -108,3 +108,24 @@ test('values are shown in words', () => {
   assert.equal(showValue('texture_streaming_quality', 'medium'), 'Medium')
   assert.equal(showValue('vsync', true), 'On')
 })
+
+import { needsAttention } from '../src/nightshift/tune.js'
+
+test('before Play, only real problems and NightShift warnings ask for attention', () => {
+  const checks = [
+    { id: 'pagefile', status: 'bad' }, { id: 'driver', status: 'warn' }, { id: 'gpu', status: 'ok' }, { id: 'memory', status: 'info' },
+    { id: 'ns-refresh', status: 'warn' }, { id: 'ns-main-display', status: 'ok' },
+  ]
+  assert.deepEqual(needsAttention(checks).map(c => c.id), ['pagefile', 'ns-refresh'])
+})
+
+test('checks the owner chose to play with are not asked about again', () => {
+  const checks = [{ id: 'pagefile', status: 'bad' }, { id: 'ns-refresh', status: 'warn' }]
+  assert.deepEqual(needsAttention(checks, ['pagefile']).map(c => c.id), ['ns-refresh'])
+  assert.deepEqual(needsAttention(checks, ['pagefile', 'ns-refresh']), [])
+})
+
+test('nothing known means nothing to ask', () => {
+  for (const none of [[], null, undefined]) assert.deepEqual(needsAttention(none), [])
+  assert.deepEqual(needsAttention([null, { id: 'x' }]), [])
+})

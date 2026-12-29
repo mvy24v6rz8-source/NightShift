@@ -5,7 +5,9 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 import { open, save } from '@tauri-apps/plugin-dialog'
 import tequilaLogoUrl from './assets/tequila-logo.png'
 import { BASED_ON } from './nightshift/tune.js'
-import { renderMyPc, type MyPcContext } from './nightshift/mypc'
+import { askDisplays, knownDisplays, renderMyPc, type MyPcContext } from './nightshift/mypc'
+import { displayChecks } from './nightshift/displays.js'
+import { confirmLaunch } from './nightshift/prelaunch'
 import cinemaStageUrl from './assets/cinema-stage.jpg'
 import { version as packageVersion } from '../package.json'
 import { initLiquidGlass } from './liquid-glass'
@@ -4031,6 +4033,7 @@ async function refreshReady(): Promise<void> {
   // NightShift: once per start, a PC that is set up opens on My PC; one that is not stays on the two setup steps.
   if (!startTabChosen) {
     startTabChosen = true
+    void askDisplays()
     if (ready && tab === 'Play' && !gameRuns() && !process?.active) selectTab('MyPC')
   }
   if (tab === 'Play' && (wasReady !== ready || !ready)) {
@@ -4209,10 +4212,24 @@ async function mayPlayWithoutMaxRt(): Promise<boolean> {
   }
 }
 
+/** NightShift: a word before Play when a check needs it. What is known already is used; Play never waits for a check. */
+async function mayPlayAfterChecks(): Promise<boolean> {
+  try {
+    const answer = await confirmLaunch([...setupChecks, ...displayChecks(knownDisplays())])
+    if (answer === 'setup') selectTab('Setup')
+    if (answer !== 'play') return false
+  } catch {
+    // A check that breaks never keeps the game from starting.
+  }
+  // (Something else may have begun while the question was open.)
+  return !isBusyProcess() && !runtimeBusy && ready
+}
+
 async function launchProcess(kind: ProcessKind, benchmark = false): Promise<void> {
   if (isBusyProcess() || runtimeBusy) return
   if (kind === 'play' && !ready) return
   if (kind === 'play' && !await mayPlayWithoutMaxRt()) return
+  if (kind === 'play' && !benchmark && !await mayPlayAfterChecks()) return
   starting = true
   resetLiveMetrics(kind)
   updateChrome()

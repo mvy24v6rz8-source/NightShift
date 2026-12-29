@@ -133,3 +133,15 @@ export function showValue(key, value) {
   if (/^\d+x$/.test(text)) return text.replace('x', '×')
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
+
+/**
+ * The checks worth a word before Play: Tequila's own that need a fix, and NightShift's (`ns-`) that warn.
+ * `acknowledged`: ids the owner chose to play with and not be asked about again.
+ */
+export function needsAttention(checks, acknowledged = []) {
+  if (!Array.isArray(checks)) return []
+  const known = new Set(acknowledged)
+  return checks.filter(check =>
+    check && !known.has(check.id) &&
+    (check.status === 'bad' || (check.status === 'warn' && String(check.id).startsWith('ns-'))))
+}

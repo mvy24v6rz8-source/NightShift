@@ -28,3 +28,4 @@ export function describeHardware(
   displays: Array<{ name: string; width: number; height: number; refreshHz: number; maxRefreshHz: number; primary: boolean }> | null | undefined,
 ): Array<{ label: string; value: string }>
 export function showValue(key: string, value: TuneValue | undefined): string
+export function needsAttention<T extends { id: string; status: string }>(checks: T[] | null | undefined, acknowledged?: string[]): T[]

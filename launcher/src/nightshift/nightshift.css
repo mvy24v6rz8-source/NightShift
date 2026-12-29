@@ -15,7 +15,6 @@
 .ns-actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
 .ns-ask { color: var(--fg); margin-right: auto; }
 .ns-message { color: var(--ok); margin: 12px 0 0; }
-.ns-prelaunch { margin-bottom: 14px; }
 .ns-prelaunch-list { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 .ns-prelaunch-list li { display: grid; gap: 2px; }
 .ns-prelaunch-list strong { color: var(--fg); }
