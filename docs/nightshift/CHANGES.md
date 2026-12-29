@@ -1,5 +1,10 @@
 # What NightShift changes
 
+## 2.1.2
+
+- README.md and CHANGELOG.md describe NightShift. The release workflow reads the root changelog.
+- scripts/package-launcher.ps1 replaces only the shared overlay image in the verified Classic and Native binaries. scripts/set-version.py stages that same asset for full release builds.
+
 ## 2.1.1
 
 - Updated shared launcher typography and spacing in tequila-ui.css, plus the My PC description, responsive layout and tuning explanations. No tuning or runtime behavior changed.

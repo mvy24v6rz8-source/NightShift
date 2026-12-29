@@ -1,5 +1,6 @@
 """set-version.py <version, e.g. 0.8.0-rc1>, run in the checkout: writes it into every file scripts/build-release.ps1 compares.
 The release action does this in its own checkout; nothing of it is committed. The newest section of CHANGELOG.md is taken for the version's."""
+import hashlib
 import pathlib
 import re
 import sys
@@ -27,4 +28,12 @@ for name in ("Cargo.toml", "native/crates/tequila-overlay/Cargo.toml"):
 # Our own packages alone: one from a registry has a source, and may well have the same number.
 for name in ("Cargo.lock", "native/Cargo.lock"):
     change(name, rf'^(name = "[^"]+"\r?\nversion = "){old}("\r?\n(?!source))')
-pathlib.Path("CHANGELOG.md").write_bytes(pathlib.Path("docs/nightshift/CHANGELOG.md").read_bytes())
+# Full builds stage the same image as the portable packager in the disposable checkout.
+logo = pathlib.Path("docs/nightshift/art/overlay.rgba.zlib").read_bytes()
+if hashlib.sha256(logo).hexdigest() != "a9f5e76d014d99fbc6c027efb86651a746f00f2f213792062f8440fffea74eb9":
+    sys.exit("Unexpected NightShift overlay image")
+target = pathlib.Path("crates/larp-gpu/src/overlay/tequila_logo.rgba.zlib")
+original = target.read_bytes()
+if original != logo and hashlib.sha256(original).hexdigest() != "a740e7adf7b85fc16e6a9783849bb56eaefa75f7d07230bd9715e833a3d1423a":
+    sys.exit("Unrecognized overlay source")
+target.write_bytes(logo)

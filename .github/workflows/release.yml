@@ -10,7 +10,7 @@ on:
         required: true
         type: string
       reuse_runtime:
-        description: 'Use the exact NightShift 1.1.0 runtime and shaders (required for launcher updates)'
+        description: 'Reuse the verified 1.1.0 runtime with the NightShift overlay (default)'
         type: boolean
         default: true
       lto:
@@ -542,13 +542,13 @@ jobs:
 
           # NightShift: the notes are this version's section of NightShift's own changelog
           $notesFile = Join-Path $env:RUNNER_TEMP 'release-notes.md'
-          $changelog = Get-Content -Raw 'docs/nightshift/CHANGELOG.md'
+          $changelog = Get-Content -Raw 'CHANGELOG.md'
           $escaped = [regex]::Escape($tag.Substring(1))
           $m = [regex]::Match($changelog, "(?ms)^## $escaped\b.*?(?=^## |\z)")
           if ($m.Success) {
             Set-Content -Path $notesFile -Value $m.Value.Trim() -Encoding UTF8
           } else {
-            Set-Content -Path $notesFile -Value "NightShift $tag. What changed is in docs/nightshift/CHANGELOG.md." -Encoding UTF8
+            Set-Content -Path $notesFile -Value "NightShift $tag. What changed is in CHANGELOG.md." -Encoding UTF8
           }
 
           $zip = 'dist\tequila-win64.zip'

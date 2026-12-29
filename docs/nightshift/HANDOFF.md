@@ -1,3 +1,7 @@
+## NightShift 2.1.2
+
+Use the [root changelog](../../CHANGELOG.md) and the [release guide](RELEASING.md). The runtime overlay image is now packaged separately from the pinned source archive. Older notes below reflect earlier versions.
+
 # NightShift 2.1.0 handoff
 
 See the 2.1.0 changelog and CHANGES.md for the new My PC panels. The runtime and launcher build ID still match NightShift 1.1.0. The optional capture tool is pinned to Intel PresentMon 2.6.1. A standard trace on this PC returned access denied. The separate Windows prompt option is user initiated. Live gameplay capture, the physical controller and controller audio still need real gameplay verification. The default speaker remains off.

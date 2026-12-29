@@ -27,7 +27,7 @@ test('every build uses only NightShift stable releases', () => {
 
 test('launcher version matches the latest NightShift notes', () => {
   const version = JSON.parse(read('../package.json')).version
-  assert.equal(read('../../docs/nightshift/CHANGELOG.md').match(/^## ([0-9.]+)/m)[1], version)
+  assert.equal(read('../../CHANGELOG.md').match(/^## ([0-9.]+)/m)[1], version)
   assert.ok(read('../src-tauri/Cargo.toml').includes('version = "' + version + '"'))
 })
 
@@ -44,11 +44,11 @@ test('About, the update banner and the release notes say NightShift', () => {
   assert.doesNotMatch(main, /TEQUILA v\$\{(esc\()?updateInfo\.latestVersion/)
   assert.doesNotMatch(main, /TEQUILA v\$\{info\.currentVersion\} is up to date/)
   const yml = read('../../.github/workflows/release.yml')
-  assert.match(yml, /docs\/nightshift\/CHANGELOG\.md/)
+  assert.match(yml, /CHANGELOG\.md/)
 })
 
 test("NightShift's changelog has a section the release step can find", () => {
-  const log = read('../../docs/nightshift/CHANGELOG.md')
+  const log = read('../../CHANGELOG.md')
   assert.match(log, /^## 1\.0\.0\b/m)
 })
 
